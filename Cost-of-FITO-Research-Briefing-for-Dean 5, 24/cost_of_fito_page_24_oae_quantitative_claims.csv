@@ -1,0 +1,8 @@
+Claim,Value,Source
+Single-hop store-and-forward latency,< 100 ns,Req §Perf P1
+Transactional RTT (sender→receiver ack),< 300 ns,Req §Perf P2
+"One-RTT line-rate ops (CAS, multi-word commit)",≥ 100 GbE serialization latency,"Req §Core, Item 2"
+FPGA NIC demo deliverable,64-byte atomic commit @ 100 GbE,"Req §Near-Term, Item 2"
+Throughput (baseline),200 Gb/s,Req §Perf T1
+Throughput (roadmap),1.6 Tb/s per lane,Req §Perf T2
+Supported link rates,"100, 400, 800, 1,600 Gbit lanes",Req §Problem

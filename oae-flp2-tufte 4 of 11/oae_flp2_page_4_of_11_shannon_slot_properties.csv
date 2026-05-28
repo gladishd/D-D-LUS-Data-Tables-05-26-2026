@@ -1,0 +1,4 @@
+item,property,description,state_or_bound
+1,Bilateral resolution,"Both registers reach one of two states - (M, M) or (empty, empty) - with no ambiguous intermediate ownership.","(M, M) or (empty, empty)"
+2,Bounded completion,"Reconciliation completes within Delta, which is known and fixed.",Delta
+3,Informative silence,"If no register update arrives within Delta, none was sent. Silence is a definitive outcome, not an ambiguity.",No update within Delta means none was sent

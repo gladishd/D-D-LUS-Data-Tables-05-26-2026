@@ -1,0 +1,12 @@
+field,bytes,bits,percent_of_total
+Pre.,7,56,8%
+SOF,1,8,1.1%
+Dest,6,48,6.8%
+Src,6,48,6.8%
+Tag,4,32,4.5%
+Ether/Len,2,16,2.3%
+Payload,46,368,52.3%
+CRC,4,32,4.5%
+Gap,12,96,13.6%
+Total,88,704,100%
+Overhead,40,,45.5%

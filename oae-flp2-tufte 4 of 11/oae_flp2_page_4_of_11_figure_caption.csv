@@ -1,0 +1,2 @@
+page,figure_or_caption,source,legend,claim
+4 of 11,Aloha retransmission catastrophe,"Metcalfe, 2022",Blue = thinking; orange = retransmitting,"As load increases, retransmissions dominate and throughput collapses. Metcalfe collision-domain ontology was not wrong; it persisted beyond its original context."

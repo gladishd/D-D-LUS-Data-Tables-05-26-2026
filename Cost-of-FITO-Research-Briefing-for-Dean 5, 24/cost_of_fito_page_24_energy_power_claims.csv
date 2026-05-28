@@ -1,0 +1,4 @@
+Claim,Value,Source
+Energy per bit (200 Gb/s target),< 2 pJ/bit,Req §Energy E1
+Energy per bit (advanced target),sub-pJ,Req §Energy E1
+Security overhead (MACsec-lite),≤ 64 ns,Req §Security

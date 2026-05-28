@@ -1,0 +1,5 @@
+Metric,Value,Note
+Catastrophic-failure impact,80% of failures,UNSOURCED in spec — action item
+Silent failures,90% of failures,UNSOURCED in spec — action item
+Permanent system damage (post-partition),21% of failures,UNSOURCED in spec — action item
+End-to-end CRC scope,> 2^32,UNSOURCED in spec — action item

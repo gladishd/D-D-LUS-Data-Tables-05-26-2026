@@ -1,0 +1,7 @@
+Protocol,Header overhead
+OAE (4-byte fixed header),6.3%
+Scale-Up Ethernet @ 64 B,12.5%
+NVLink v3 @ 64 B,25.0%
+UALink (projected) @ 64 B,31.3%
+InfiniBand HDR @ 64 B,100%
+Ethernet+IP+TCP @ 64 B,143.8%

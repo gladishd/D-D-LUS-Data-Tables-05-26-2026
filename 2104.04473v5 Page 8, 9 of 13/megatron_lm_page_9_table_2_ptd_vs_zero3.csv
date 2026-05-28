@@ -1,0 +1,13 @@
+Scheme,Number of parameters (billion),Model-parallel size,Batch size,Number of GPUs,Microbatch size,Achieved teraFLOP/s per GPU,Training time for 300B tokens (days),Note
+ZeRO-3 without Model Parallelism,174.6,1,1536,384,4,144,90,
+ZeRO-3 without Model Parallelism,174.6,1,1536,768,2,88,74,
+ZeRO-3 without Model Parallelism,174.6,1,1536,1536,1,44,74,
+ZeRO-3 without Model Parallelism,529.6,1,2560*,640,4,138,169,530B model did not fit on 560 GPUs using ZeRO-3 with microbatch size 4; GPUs increased to 640 and global batch size to 2560.
+ZeRO-3 without Model Parallelism,529.6,1,2240,1120,2,98,137,
+ZeRO-3 without Model Parallelism,529.6,1,2240,2240,1,48,140,
+PTD Parallelism,174.6,96,1536,384,1,153,84,
+PTD Parallelism,174.6,96,1536,768,1,149,43,
+PTD Parallelism,174.6,96,1536,1536,1,141,23,
+PTD Parallelism,529.6,280,2240,560,1,171,156,
+PTD Parallelism,529.6,280,2240,1120,1,167,80,
+PTD Parallelism,529.6,280,2240,2240,1,159,42,

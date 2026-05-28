@@ -1,0 +1,13 @@
+section,item,parameter,requires_sfp,length_m,free_space_value,copper_value,fiber_value,unit_or_note
+Constants,Speed of Light,c,,,2.998E+08,2.3E+08,2.0E+08,m/s
+Constants,1 meter travel time,1/c,,,3.336E-09,4.3E-09,5.0E-09,s
+Constants,1 meter,1000000000,,,3.34,4.35,5.00,ns
+Clos,1 Clos Physical Link through TOR,,Yes,3,,13.04,15.00,ns
+Clos,1 Clos Physical Link TOR-Leaf,,Yes,10,,43.48,50.00,ns
+Clos,1 Clos Physical Link Leaf-Spine,,Yes,30,,130.43,150.00,ns
+Clos,1 Clos Physical Link Spine-Gateway,,Yes,50,,217.39,250.00,ns
+Cellular Fabric,Adjacent Computer,,No,0.1,,0.43,0.50,ns
+Cellular Fabric,Adjacent Rack,,No,1,,4.35,5.00,ns
+Cellular Fabric,Short Kleinberg,,No,3,,13.04,15.00,ns
+Cellular Fabric,Medium Kleinberg,,No,5,,21.74,25.00,ns
+Cellular Fabric,Long Kleinberg,,No,10,,43.48,50.00,ns
