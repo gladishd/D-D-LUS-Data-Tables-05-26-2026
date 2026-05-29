@@ -1,0 +1,1612 @@
+\documentclass[11pt]{report}
+
+% ============================================================
+% Cost-of-FITO Research Briefing: Computational Figure Report
+% Complete replacement for main.tex
+% ============================================================
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage[numbers]{natbib}
+\usepackage{tikz}
+\usepackage{pdfpages}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue,
+    filecolor=blue,
+    pdftitle={The Cost of FITO: Computational Figure Report},
+    pdfauthor={Paul Borrill / Dean Gladish},
+    pdfsubject={Cost-of-FITO computational artifacts, atomicity, and OAE quantitative claims},
+    pdfkeywords={FITO, OAE, atomicity, Ethernet, latency, throughput, transaction multiplexing}
+}
+
+\graphicspath{
+    {cost_of_fito_plots/}
+    {computational_artifacts/}
+}
+
+% ============================================================
+% Safe helper commands
+% ============================================================
+
+\newcommand{\sourcepdf}{Cost-of-FITO-Research-Briefing-for-Dean.pdf}
+
+% Keep this OUT of figure captions. Use it only in normal body text.
+\newcommand{\sourcepagelink}[2]{%
+    \href{run:./\sourcepdf\#page=#1}{#2}%
+}
+
+% File-name helper for ordinary body text only.
+% Do not place \filepath or \path inside captions.
+\newcommand{\filepath}[1]{\path{#1}}
+
+\newcommand{\csvatomicity}{\filepath{cost_of_fito_page_5_atomicity_sensitivity.csv}}
+\newcommand{\csvphysical}{\filepath{cost_of_fito_page_24_physical_media.csv}}
+\newcommand{\csvenergy}{\filepath{cost_of_fito_page_24_energy_power_claims.csv}}
+\newcommand{\csvheader}{\filepath{cost_of_fito_page_24_header_overhead_64b_payload.csv}}
+\newcommand{\csvfailure}{\filepath{cost_of_fito_page_24_failure_loss_metrics_unsourced.csv}}
+\newcommand{\csvoae}{\filepath{cost_of_fito_page_24_oae_quantitative_claims.csv}}
+
+% Caption-safe CSV names.
+% These use escaped underscores and do not call \path or \url.
+\newcommand{\csvatomicitycaption}{\texttt{cost\_of\_fito\_page\_5\_atomicity\_sensitivity.csv}}
+\newcommand{\csvphysicalcaption}{\texttt{cost\_of\_fito\_page\_24\_physical\_media.csv}}
+\newcommand{\csvenergycaption}{\texttt{cost\_of\_fito\_page\_24\_energy\_power\_claims.csv}}
+\newcommand{\csvheadercaption}{\texttt{cost\_of\_fito\_page\_24\_header\_overhead\_64b\_payload.csv}}
+\newcommand{\csvfailurecaption}{\texttt{cost\_of\_fito\_page\_24\_failure\_loss\_metrics\_unsourced.csv}}
+\newcommand{\csvoaecaption}{\texttt{cost\_of\_fito\_page\_24\_oae\_quantitative\_claims.csv}}
+
+\newcommand{\artifactlink}[2]{%
+    \hyperlink{#1}{\texttt{\detokenize{#2}}}%
+}
+
+\newcommand{\tablejump}[2]{%
+    \hyperlink{#1}{#2}%
+}
+
+% ============================================================
+% Box styles
+% ============================================================
+
+\newtcolorbox{riskbox}[1]{
+    colback=red!5,
+    colframe=red!45!black,
+    title=#1,
+    fonttitle=\bfseries,
+    breakable
+}
+
+\newtcolorbox{claimbox}[1]{
+    colback=blue!4,
+    colframe=blue!45!black,
+    title=#1,
+    fonttitle=\bfseries,
+    breakable
+}
+
+\newtcolorbox{methodbox}[1]{
+    colback=gray!5,
+    colframe=gray!55!black,
+    title=#1,
+    fonttitle=\bfseries,
+    breakable
+}
+
+\newtcolorbox{sourcebox}[1]{
+    colback=green!4,
+    colframe=green!45!black,
+    title=#1,
+    fonttitle=\bfseries,
+    breakable
+}
+
+% ============================================================
+% Table column helpers
+% ============================================================
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+% ============================================================
+% Navigation buttons for overlay panels
+% ============================================================
+
+\newcommand{\navbutton}[2]{%
+    \hyperlink{#1}{%
+        \colorbox{blue!10}{%
+            \textcolor{blue!60!black}{\scriptsize\strut\ #2\ }%
+        }%
+    }%
+}
+
+\newcommand{\backbutton}[2]{%
+    \hyperlink{#1}{%
+        \colorbox{green!12}{%
+            \textcolor{green!35!black}{\scriptsize\strut\ #2\ }%
+        }%
+    }%
+}
+
+\newcommand{\warnbutton}[2]{%
+    \hyperlink{#1}{%
+        \colorbox{red!10}{%
+            \textcolor{red!55!black}{\scriptsize\strut\ #2\ }%
+        }%
+    }%
+}
+
+% ============================================================
+% Figure helper
+% ============================================================
+
+\newcommand{\computationalfigure}[4]{
+\begin{figure}[H]
+    \centering
+    \IfFileExists{cost_of_fito_plots/#1}{
+        \includegraphics[width=#2\textwidth]{cost_of_fito_plots/#1}
+    }{
+        \IfFileExists{computational_artifacts/#1}{
+            \includegraphics[width=#2\textwidth]{computational_artifacts/#1}
+        }{
+            \fbox{
+                \begin{minipage}[c][0.22\textheight][c]{0.92\textwidth}
+                    \centering
+                    \textbf{Missing figure file:}\\[0.5em]
+                    \texttt{\detokenize{#1}}\\[0.5em]
+                    \text{Searched in} \texttt{cost\_of\_fito\_plots/} \text{and}
+                    \texttt{computational\_artifacts/}.\\[0.5em]
+                    \text{Run the Python graph-generation script before compiling this report.}
+                \end{minipage}
+            }
+        }
+    }
+    \caption{#3}
+    \label{#4}
+\end{figure}
+}
+
+% ============================================================
+% Embedded paper-page overlay panels
+% ============================================================
+
+\newcommand{\topsourcepanel}{
+\begin{tikzpicture}[remember picture, overlay]
+\node[
+    anchor=north west,
+    fill=white,
+    fill opacity=0.92,
+    text opacity=1,
+    draw=black!35,
+    rounded corners,
+    inner sep=5pt
+] at ([xshift=0.35in,yshift=-0.30in]current page.north west) {
+    \begin{minipage}{0.88\paperwidth}
+    \scriptsize
+    \textbf{Embedded source-page navigation:}
+    \backbutton{source-pipeline}{CSV Sources}
+    \backbutton{figreturn-atomicity}{Atomicity Fig.}
+    \backbutton{figreturn-physical}{Physical Fig.}
+    \backbutton{figreturn-energy}{Energy Fig.}
+    \backbutton{figreturn-security}{Security Fig.}
+    \backbutton{figreturn-header}{Header Fig.}
+    \backbutton{figreturn-failure-percentages}{Failure Fig.}
+    \backbutton{figreturn-crc}{CRC Fig.}
+    \backbutton{figreturn-oae-latency}{Latency Fig.}
+    \backbutton{figreturn-oae-throughput}{Throughput Fig.}
+    \backbutton{figreturn-oae-link-rates}{Link-Rate Fig.}
+    \end{minipage}
+};
+\end{tikzpicture}
+}
+
+\newcommand{\fullsourcepaperpanel}{
+\begin{tikzpicture}[remember picture, overlay]
+\node[
+    anchor=north west,
+    fill=white,
+    fill opacity=0.88,
+    text opacity=1,
+    draw=black!30,
+    rounded corners,
+    inner sep=5pt
+] at ([xshift=0.35in,yshift=-0.30in]current page.north west) {
+    \begin{minipage}{0.88\paperwidth}
+    \scriptsize
+    \textbf{Complete embedded source paper:}
+    \backbutton{source-pipeline}{CSV Sources}
+    \backbutton{paper-page-5}{Page 5 Analysis}
+    \backbutton{paper-page-24-physical}{Page 24 Analysis}
+    \backbutton{figreturn-atomicity}{Atomicity Fig.}
+    \backbutton{figreturn-oae-latency}{OAE Latency Fig.}
+    \end{minipage}
+};
+\end{tikzpicture}
+}
+
+\newcommand{\embeddedPageFiveOverlay}{
+\topsourcepanel
+\begin{tikzpicture}[remember picture, overlay]
+\node[
+    anchor=south east,
+    fill=yellow!12,
+    fill opacity=0.95,
+    text opacity=1,
+    draw=orange!80!black,
+    rounded corners,
+    inner sep=6pt
+] at ([xshift=-0.35in,yshift=0.55in]current page.south east) {
+    \begin{minipage}{0.36\paperwidth}
+    \hypertarget{embedded-table-atomicity}{}
+    \scriptsize
+    \textbf{Page 5 table-local return panel}\\
+    Source table: atomicity sensitivity.\\[0.25em]
+    \backbutton{source-pipeline}{Back to CSV Sources}
+    \backbutton{figreturn-atomicity}{Return to Exact Atomicity Figure}
+    \end{minipage}
+};
+\end{tikzpicture}
+}
+
+\newcommand{\embeddedPageTwentyFourOverlay}{
+\topsourcepanel
+\begin{tikzpicture}[remember picture, overlay]
+
+\node[
+    anchor=north east,
+    fill=yellow!12,
+    fill opacity=0.95,
+    text opacity=1,
+    draw=orange!80!black,
+    rounded corners,
+    inner sep=5pt
+] at ([xshift=-0.35in,yshift=-1.20in]current page.north east) {
+    \begin{minipage}{0.34\paperwidth}
+    \hypertarget{embedded-table-physical}{}
+    \scriptsize
+    \textbf{Physical Media Table}\\
+    CSV: \texttt{physical\_media}.\\[0.25em]
+    \backbutton{source-pipeline}{CSV Sources}
+    \backbutton{figreturn-physical}{Exact Physical Figure}
+    \end{minipage}
+};
+
+\node[
+    anchor=north east,
+    fill=yellow!12,
+    fill opacity=0.95,
+    text opacity=1,
+    draw=orange!80!black,
+    rounded corners,
+    inner sep=5pt
+] at ([xshift=-0.35in,yshift=-2.45in]current page.north east) {
+    \begin{minipage}{0.34\paperwidth}
+    \hypertarget{embedded-table-energy}{}
+    \scriptsize
+    \textbf{Energy / Security Table}\\
+    CSV: \texttt{energy\_power}.\\[0.25em]
+    \backbutton{source-pipeline}{CSV Sources}
+    \backbutton{figreturn-energy}{Exact Energy Figure}
+    \backbutton{figreturn-security}{Exact Security Figure}
+    \end{minipage}
+};
+
+\node[
+    anchor=north east,
+    fill=yellow!12,
+    fill opacity=0.95,
+    text opacity=1,
+    draw=orange!80!black,
+    rounded corners,
+    inner sep=5pt
+] at ([xshift=-0.35in,yshift=-3.95in]current page.north east) {
+    \begin{minipage}{0.34\paperwidth}
+    \hypertarget{embedded-table-header}{}
+    \scriptsize
+    \textbf{Header Overhead Table}\\
+    CSV: \texttt{header\_overhead}.\\[0.25em]
+    \backbutton{source-pipeline}{CSV Sources}
+    \backbutton{figreturn-header}{Exact Header Figure}
+    \end{minipage}
+};
+
+\node[
+    anchor=north east,
+    fill=yellow!12,
+    fill opacity=0.95,
+    text opacity=1,
+    draw=orange!80!black,
+    rounded corners,
+    inner sep=5pt
+] at ([xshift=-0.35in,yshift=-5.45in]current page.north east) {
+    \begin{minipage}{0.34\paperwidth}
+    \hypertarget{embedded-table-failure}{}
+    \scriptsize
+    \textbf{Failure / CRC Table}\\
+    CSV: \texttt{failure\_loss}.\\[0.25em]
+    \backbutton{source-pipeline}{CSV Sources}
+    \backbutton{figreturn-failure-percentages}{Exact Failure Figure}
+    \backbutton{figreturn-crc}{Exact CRC Figure}
+    \end{minipage}
+};
+
+\node[
+    anchor=south east,
+    fill=yellow!12,
+    fill opacity=0.95,
+    text opacity=1,
+    draw=orange!80!black,
+    rounded corners,
+    inner sep=5pt
+] at ([xshift=-0.35in,yshift=0.55in]current page.south east) {
+    \begin{minipage}{0.34\paperwidth}
+    \hypertarget{embedded-table-oae}{}
+    \scriptsize
+    \textbf{OAE Quantitative Claims Table}\\
+    CSV: \texttt{oae\_quantitative}.\\[0.25em]
+    \backbutton{source-pipeline}{CSV Sources}
+    \backbutton{figreturn-oae-latency}{Exact Latency Figure}
+    \backbutton{figreturn-oae-throughput}{Exact Throughput Figure}
+    \backbutton{figreturn-oae-link-rates}{Exact Link-Rate Figure}
+    \end{minipage}
+};
+
+\end{tikzpicture}
+}
+
+% ============================================================
+% CSV-as-TeXShop table renderings
+% ============================================================
+
+\newcommand{\AtomicityCSVTable}{
+\begin{table}[H]
+\centering
+\caption[CSV rendering: atomicity sensitivity]{CSV rendering adjacent to Figure~\ref{fig:atomicity-sensitivity}: \csvatomicitycaption.}
+\begin{tabular}{@{}c c c@{}}
+\toprule
+\(q\) & \(n\) & \(\Pr[\mathrm{atomic}]\) \\
+\midrule
+0.999   & 1{,}000  & \(\leq 0.368\) \\
+0.999   & 4{,}000  & \(\leq 0.018\) \\
+0.9999  & 4{,}000  & \(\leq 0.670\) \\
+0.9999  & 10{,}000 & \(\leq 0.368\) \\
+0.99999 & 10{,}000 & \(\leq 0.905\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+}
+
+\newcommand{\PhysicalCSVTable}{
+\begin{table}[H]
+\centering
+\caption[CSV rendering: physical media]{CSV rendering adjacent to Figure~\ref{fig:physical-media-summary}: \csvphysicalcaption.}
+\begin{tabularx}{0.78\textwidth}{@{}L{0.35\textwidth} Y@{}}
+\toprule
+Item & Value \\
+\midrule
+Copper trace length & < 50 cm \\
+Chiplet mesh & $9 \times 9$ logical mesh \\
+\bottomrule
+\end{tabularx}
+\end{table}
+}
+
+\newcommand{\EnergyCSVTable}{
+\begin{table}[H]
+\centering
+\caption[CSV rendering: energy and security claims]{CSV rendering adjacent to the energy/security figures: \csvenergycaption.}
+\begin{tabularx}{\textwidth}{@{}Y L{0.24\textwidth} L{0.24\textwidth}@{}}
+\toprule
+Claim & Value & Source \\
+\midrule
+Energy per bit, 200 Gb/s target & < 2 pJ/bit & Req \S Energy E1 \\
+Energy per bit, advanced target & sub-pJ & Req \S Energy E1 \\
+Security overhead, MACsec-lite & $\leq$ 64 ns & Req \S Security \\
+\bottomrule
+\end{tabularx}
+\end{table}
+}
+
+\newcommand{\HeaderCSVTable}{
+\begin{table}[H]
+\centering
+\caption[CSV rendering: header overhead]{CSV rendering adjacent to Figure~\ref{fig:header-overhead}: \csvheadercaption.}
+\begin{tabularx}{0.92\textwidth}{@{}Y L{0.24\textwidth}@{}}
+\toprule
+Protocol & Header overhead \\
+\midrule
+OAE, 4-byte fixed header & 6.3\% \\
+Scale-Up Ethernet at 64 B & 12.5\% \\
+NVLink v3 at 64 B & 25.0\% \\
+UALink, projected, at 64 B & 31.3\% \\
+InfiniBand HDR at 64 B & 100\% \\
+Ethernet+IP+TCP at 64 B & 143.8\% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+}
+
+\newcommand{\FailureCSVTable}{
+\begin{table}[H]
+\centering
+\caption[CSV rendering: failure and CRC metrics]{CSV rendering adjacent to the failure/CRC figures: \csvfailurecaption.}
+\begin{tabularx}{\textwidth}{@{}Y L{0.22\textwidth} Y@{}}
+\toprule
+Metric & Value & Note \\
+\midrule
+Catastrophic-failure impact & 80\% of failures & UNSOURCED in spec --- action item \\
+Silent failures & 90\% of failures & UNSOURCED in spec --- action item \\
+Permanent system damage, post-partition & 21\% of failures & UNSOURCED in spec --- action item \\
+End-to-end CRC scope & \(> 2^{32}\) & UNSOURCED in spec --- action item \\
+\bottomrule
+\end{tabularx}
+\end{table}
+}
+
+\newcommand{\OAEClaimsCSVTable}{
+\begin{table}[H]
+\centering
+\caption[CSV rendering: OAE quantitative claims]{CSV rendering adjacent to the OAE quantitative-claims figures: \csvoaecaption.}
+\small
+\begin{tabularx}{\textwidth}{@{}Y L{0.28\textwidth} L{0.24\textwidth}@{}}
+\toprule
+Claim & Value & Source \\
+\midrule
+Single-hop store-and-forward latency & < 100 ns & Req \S Perf P1 \\
+Transactional RTT, sender-to-receiver ack & < 300 ns & Req \S Perf P2 \\
+One-RTT line-rate ops, CAS and multi-word commit & $\geq$ 100 GbE serialization latency & Req \S Core, Item 2 \\
+FPGA NIC demo deliverable & 64-byte atomic commit at 100 GbE & Req \S Near-Term, Item 2 \\
+Throughput, baseline & 200 Gb/s & Req \S Perf T1 \\
+Throughput, roadmap & 1.6 Tb/s per lane & Req \S Perf T2 \\
+Supported link rates & 100, 400, 800, 1{,}600 Gbit lanes & Req \S Problem \\
+\bottomrule
+\end{tabularx}
+\end{table}
+}
+
+% ============================================================
+% Document metadata
+% ============================================================
+
+\title{
+    The Cost of FITO\\
+    \large Computational Figure Report for Pages 5 and 24
+}
+
+\author{
+    Paul Borrill\\
+    D\AE D\AE LUS, San Francisco, California\\
+    \texttt{paul@daedaelus.com}
+    \and
+    Figure reconstruction and TeXShop integration for Dean Gladish
+}
+
+\date{v0.1 --- 1 May 2026}
+
+\begin{document}
+
+\pagenumbering{roman}
+\maketitle
+
+\begin{abstract}
+This report reconstructs the computational artifacts derived from the
+\emph{Cost of FITO} research briefing. The figures are generated from the
+CSV tables associated with page 5 and page 24 of the source report. Page 5
+contains the atomicity-sensitivity table, in which cluster-scale checkpoint
+atomicity is modeled as an exponentially fragile function of per-component
+reliability and the number of independent persistence domains. Page 24
+contains the Open Atomic Ethernet quantitative-claims material: physical
+media assumptions, energy and power targets, header-overhead comparisons,
+failure/loss metrics, latency bounds, throughput bounds, and supported link
+rates.
+
+% Our goal is to make sure we have a completely non-proprietary stack, all the way from the API to the bits on the wire.
+% This means rethinking from first principles rather than falling into the trap of incrementalism and legacy bloat.
+The purpose of this reconstruction is not merely typographic. The visual
+artifacts make explicit the Cost-of-FITO thesis: bandwidth-multiplexed
+systems can preserve high forward line rate while still failing to preserve
+a coherent reference frame across the system's causal graph. In contrast, the OAE
+framing treats commitment, acknowledgment, and bilateral completion as fundamental
+causal updates. The figures therefore expose the distinction between simply updating
+computational rules (moving bits) and establishing a shared epistemic reality for observers.
+\end{abstract}
+
+\tableofcontents
+\listoffigures
+
+\clearpage
+\pagenumbering{arabic}
+
+% ============================================================
+% Chapter 1
+% ============================================================
+
+\chapter{Computational Reconstruction of the Cost-of-FITO Tables}
+
+\section{CSV Sources, Rendered Artifacts, and Exact Paper-Table Jumps}
+\label{sec:source-tables-and-pipeline}
+\hypertarget{source-pipeline}{}
+
+The figures in this report are generated from six CSV spreadsheets extracted
+from the Cost-of-FITO source briefing. Each row below links directly to the
+rendered figure artifact and to the embedded source-paper table panel. The
+appendix embeds the relevant PDF source pages and overlays clickable return
+panels on or near the table regions, so the reader can move in both directions:
+from graph to source table, and from source table back to the exact graph.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Bidirectional navigation inventory: CSV source, exact rendered artifact, and embedded paper-table target.}
+\label{tab:artifact-inventory}
+\begin{tabularx}{\textwidth}{@{}Y Y Y@{}}
+\toprule
+CSV spreadsheet & Rendered artifact jump & Embedded paper-table jump \\
+\midrule
+\csvatomicity
+&
+\artifactlink{figreturn-atomicity}{atomicity_sensitivity_pr_atomic_vs_n.png}
+&
+\tablejump{embedded-table-atomicity}{Page 5 atomicity table}
+\\
+\addlinespace
+\csvphysical
+&
+\artifactlink{figreturn-physical}{physical_media_summary_table.png}
+&
+\tablejump{embedded-table-physical}{Page 24 physical-media table}
+\\
+\addlinespace
+\csvenergy
+&
+\artifactlink{figreturn-energy}{energy_per_bit_claims.png};
+\artifactlink{figreturn-security}{security_overhead_latency_claim.png}
+&
+\tablejump{embedded-table-energy}{Page 24 energy/security table}
+\\
+\addlinespace
+\csvheader
+&
+\artifactlink{figreturn-header}{header_overhead_64b_payload.png}
+&
+\tablejump{embedded-table-header}{Page 24 header-overhead table}
+\\
+\addlinespace
+\csvfailure
+&
+\artifactlink{figreturn-failure-percentages}{failure_loss_metrics_unsourced_percentages.png};
+\artifactlink{figreturn-crc}{failure_loss_crc_scope_note.png}
+&
+\tablejump{embedded-table-failure}{Page 24 failure/CRC table}
+\\
+\addlinespace
+\csvoae
+&
+\artifactlink{figreturn-oae-latency}{oae_latency_claims_ns.png};
+\artifactlink{figreturn-oae-throughput}{oae_throughput_claims_gbps.png};
+\artifactlink{figreturn-oae-link-rates}{oae_supported_link_rates_gbps.png}
+&
+\tablejump{embedded-table-oae}{Page 24 OAE quantitative-claims table}
+\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{methodbox}{Compilation and navigation model}
+Before compiling this file in TeXShop, run one of the supplied Python scripts:
+\[
+    \texttt{python3 script\_graphing\_graph\_cost\_of\_fito\_tables.py}
+\]
+or
+\[
+    \texttt{python3 csv\_table\_graph\_cost\_of\_fito\_tables.py}.
+\]
+This produces PNG artifacts in either \texttt{cost\_of\_fito\_plots/} or
+\texttt{computational\_artifacts/}. The LaTeX report imports those PNGs.
+Internal jumps use \texttt{hyperref} anchors. The appendix embeds the source
+PDF pages with clickable overlay panels. Compile twice so the internal links
+resolve correctly.
+\end{methodbox}
+
+\begin{sourcebox}{Fast source navigation}
+\begin{itemize}[leftmargin=*]
+    \item \hyperlink{embedded-table-atomicity}{Jump to the embedded page 5 atomicity table panel.}
+    \item \hyperlink{embedded-table-physical}{Jump to the embedded page 24 physical-media table panel.}
+    \item \hyperlink{embedded-table-energy}{Jump to the embedded page 24 energy/security table panel.}
+    \item \hyperlink{embedded-table-header}{Jump to the embedded page 24 header-overhead table panel.}
+    \item \hyperlink{embedded-table-failure}{Jump to the embedded page 24 failure/CRC table panel.}
+    \item \hyperlink{embedded-table-oae}{Jump to the embedded page 24 OAE quantitative-claims table panel.}
+\end{itemize}
+\end{sourcebox}
+
+% ============================================================
+% Chapter 2
+% ============================================================
+
+\chapter{Page 5: Atomicity Collapse}
+
+\section{Formal Atomicity Model}
+\label{sec:formal-atomicity-model}
+\hypertarget{paper-page-5}{}
+
+\noindent
+\textbf{Source-paper locus:} page 5 of the source briefing,
+AI-training atomicity sensitivity table.
+\quad
+\sourcepagelink{5}{Open source PDF at page 5.}
+\quad
+\hyperlink{embedded-table-atomicity}{Jump to embedded paper table.}
+
+\medskip
+
+\noindent
+\textbf{Primary CSV spreadsheet:}
+\csvatomicity.
+
+\medskip
+
+The page 5 table is governed by the independent-domain upper-bound model
+
+\[
+    \Pr[\mathrm{atomic}] = q^n,
+\]
+
+where \(q\) is the per-component probability of successful persistence over the
+checkpoint interval, and \(n\) is the number of independent persistence domains
+that must simultaneously commit to preserve a globally atomic checkpoint.
+
+% As our discussions on Linux kernel limitations highlight, achieving true atomicity in software
+% is fundamentally obstructed by non-maskable interrupts. Furthermore, attempts to solve this
+% over distance with RDMA merely shift the performance impact without providing a reliable transaction boundary.
+% Therefore, atomicity must be solved at the lowest layer, avoiding pieces of code we don't control.
+\begin{claimbox}{Why this matters}
+The model exposes an exponential fragility that is invisible in ordinary
+forward-throughput metrics. A system may appear to compute at line rate while
+its global state fragments across branchial space, no longer coherently recoverable
+by a bounded observer. In the Daedaelus/OAE reading, this is the central Cost-of-FITO
+failure: the system preserves a record of independent causal updates but fails to achieve
+causal invariance at a single bilateral transaction boundary.
+\end{claimbox}
+
+\section{Atomicity Sensitivity Plot with Formatted CSV Table}
+\label{sec:atomicity-sensitivity-plot}
+\hypertarget{figreturn-atomicity}{}
+
+\computationalfigure
+    {atomicity_sensitivity_pr_atomic_vs_n.png}
+    {0.96}
+    {Atomicity probability upper bound versus coupled system size.}
+    {fig:atomicity-sensitivity}
+
+\AtomicityCSVTable
+
+\begin{sourcebox}{Expanded description and exact source-table jump for Figure~\ref{fig:atomicity-sensitivity}}
+\textbf{Figure artifact:}
+\filepath{atomicity_sensitivity_pr_atomic_vs_n.png}.
+
+\smallskip
+
+\textbf{CSV correspondence:}
+\csvatomicity.
+
+\smallskip
+
+\textbf{Exact paper-table jump:}
+\hyperlink{embedded-table-atomicity}{Jump directly to the embedded page 5 atomicity table panel.}
+
+\smallskip
+
+\textbf{What the plot renders:}
+This plot is the visual form of the page 5 atomicity-sensitivity table. The
+horizontal axis is the coupled system size \(n\), interpreted as the number of
+independent persistence domains that must jointly reach a consistent checkpoint
+state. The vertical axis is the upper bound on \(\Pr[\mathrm{atomic}]\), the
+probability that the checkpoint is globally atomic over the relevant window.
+Each curve groups rows by the local success probability \(q\). The tabular CSV
+rows are rendered immediately underneath the figure so the plotted points can
+be audited without leaving the page.
+
+\smallskip
+
+\textbf{Mathematical reading:}
+The governing model is \( \Pr[\mathrm{atomic}] = q^n \). The critical feature is
+exponential sensitivity. A per-domain reliability that appears locally excellent
+can become globally inadequate once \(n\) grows into the thousands. The row
+\(q = 0.999, n = 4{,}000\) gives \(\Pr[\mathrm{atomic}] \leq 0.018\), while
+\(q = 0.9999, n = 10{,}000\) gives \(\Pr[\mathrm{atomic}] \leq 0.368\). These
+values are not small degradations; they are qualitative failures of global
+checkpoint coherence.
+
+\smallskip
+
+\textbf{Interpretation in the paper:}
+In the Cost-of-FITO argument, this is the AI-training failure mode. The cluster
+may continue to move data forward, and every local component may appear highly
+reliable, yet the global checkpoint can still become mixed-epoch or
+non-atomic. Forward progress therefore masks computational irreducibility: the
+system has records of many local updates, but not a single mutually known completion
+boundary or shared slice of the ruliad.
+
+\smallskip
+
+\textbf{Daedaelus/OAE reading:}
+This plot is the numerical signature of why bandwidth-multiplexing is not
+sufficient for reliable distributed computation. Sending more bytes faster
+does not produce shared knowledge of completion. The problem is not only
+packet loss or inadequate bandwidth; it is that the system lacks a primitive
+for bilateral completion. In OAE terms, the atomicity curve is the empirical
+motivation for transaction-multiplexing: the unit that must be multiplexed is
+not merely bandwidth but causally invariant, mutually known state transitions.
+\end{sourcebox}
+
+\FloatBarrier
+
+% ============================================================
+% Chapter 3
+% ============================================================
+
+\chapter{Page 24: Physical Media and OAE Quantitative Claims}
+
+\section{Physical Media Plot with Formatted CSV Table}
+\label{sec:physical-media-assumptions}
+\hypertarget{paper-page-24-physical}{}
+
+\noindent
+\textbf{Source-paper locus:} page 24 of the source briefing,
+OAE quantitative claims and physical-media assumptions.
+\quad
+\sourcepagelink{24}{Open source PDF at page 24.}
+\quad
+\hyperlink{embedded-table-physical}{Jump to embedded paper table.}
+
+\medskip
+
+\noindent
+\textbf{Primary CSV spreadsheet:}
+\csvphysical.
+
+\medskip
+
+The page 24 physical-media table gives the assumed physical substrate for the
+near-term OAE setting. These are not throughput numbers by themselves; they
+are boundary conditions for the latency and topology claims that follow.
+
+\hypertarget{figreturn-physical}{}
+
+\computationalfigure
+    {physical_media_summary_table.png}
+    {0.82}
+    {Physical-media summary table.}
+    {fig:physical-media-summary}
+
+\PhysicalCSVTable
+
+% Instead of rigid legacy routing, physical chiplet boundaries necessitate a 'scouting rather than routing' approach,
+% allowing the sea of XPUs to bring up from cold, talk to their neighbors, and dynamically establish capability mapping.
+\begin{sourcebox}{Expanded description and exact source-table jump for Figure~\ref{fig:physical-media-summary}}
+\textbf{Figure artifact:}
+\filepath{physical_media_summary_table.png}.
+
+\smallskip
+
+\textbf{CSV correspondence:}
+\csvphysical.
+
+\smallskip
+
+\textbf{Exact paper-table jump:}
+\hyperlink{embedded-table-physical}{Jump directly to the embedded page 24 physical-media table panel.}
+
+\smallskip
+
+\textbf{What the plot renders:}
+This artifact renders the physical-media CSV as a table because the source rows
+are not a comparable numerical series. They define the assumed physical regime:
+a copper trace length below 50 cm and a $9 \times 9$ logical
+chiplet mesh. The adjacent TeX table is therefore the semantic source of the
+figure, not merely a caption supplement.
+
+\smallskip
+
+\textbf{Interpretation in the paper:}
+The page 24 physical-media assumptions establish the locality regime under
+which the later latency and throughput claims should be read. Short copper
+traces and a regular chiplet topology describe a bounded physical environment,
+not a global wide-area network. This matters because the OAE claim is strongest
+where physical delay, topology, and causal closure can be tightly bounded.
+
+\smallskip
+
+\textbf{Daedaelus/OAE reading:}
+The physical substrate constrains the light cones within the causal graph. In a conventional
+FITO protocol, uncertainty is displaced upward into timeouts, retries, and
+reconciliation logic. In an OAE-style design, the local physical topology is
+part of the argument: if the link is short, regular, and bounded, then the
+transactional completion primitive can plausibly be evaluated directly as a fundamental
+update rule close to the wire. The figure therefore marks the boundary between an abstract
+semantic claim and a physically realizable commitment mechanism.
+\end{sourcebox}
+
+\FloatBarrier
+
+\section{Energy and Security Plots with Formatted CSV Table}
+\label{sec:energy-power-claims}
+\hypertarget{paper-page-24-energy}{}
+
+\noindent
+\textbf{Source-paper locus:} page 24 of the source briefing,
+OAE energy, power, and security-overhead requirements.
+\quad
+\sourcepagelink{24}{Open source PDF at page 24.}
+\quad
+\hyperlink{embedded-table-energy}{Jump to embedded paper table.}
+
+\medskip
+
+\noindent
+\textbf{Primary CSV spreadsheet:}
+\csvenergy.
+
+\medskip
+
+The energy and power table contains the thermodynamic targets that constrain
+whether an atomic Ethernet design can be treated as a practical interconnect
+rather than merely a semantic correction layer.
+
+\hypertarget{figreturn-energy}{}
+
+\computationalfigure
+    {energy_per_bit_claims.png}
+    {0.96}
+    {Energy-per-bit claims.}
+    {fig:energy-per-bit}
+
+\EnergyCSVTable
+
+\begin{sourcebox}{Expanded description and exact source-table jump for Figure~\ref{fig:energy-per-bit}}
+\textbf{Figure artifact:}
+\filepath{energy_per_bit_claims.png}.
+
+\smallskip
+
+\textbf{CSV correspondence:}
+\csvenergy.
+
+\smallskip
+
+\textbf{Exact paper-table jump:}
+\hyperlink{embedded-table-energy}{Jump directly to the embedded page 24 energy/security table panel.}
+
+\smallskip
+
+\textbf{What the plot renders:}
+The energy plot extracts the energy-per-bit rows from the page 24 energy/power
+CSV. The < 2 pJ/bit row is plotted as a visual upper target for
+the 200 Gb/s case. The sub-pJ advanced target is represented as a conservative
+visual proxy because it is a qualitative threshold rather than an exact scalar
+measurement. The full CSV table is shown directly below the plot so the reader
+can see both the energy rows and the security row from which the companion
+latency plot is derived.
+
+\smallskip
+
+\textbf{Interpretation in the paper:}
+The paper's cost argument is not only about whether atomicity can be described
+semantically. It is about whether atomicity can be made cheap enough to become
+an interconnect primitive. If the bilateral commitment machinery consumes too
+much energy, then the system would simply move the FITO cost from the protocol
+layer into the power budget. The energy target therefore asks whether OAE can
+live in the same design envelope as the high-speed link it intends to correct.
+
+\smallskip
+
+\textbf{Daedaelus/OAE reading:}
+The computational effort required for the observer to coarse-grain and achieve epistemic
+closure must not dominate the system. The energy plot is therefore an architectural
+discipline check: the commitment primitive must be close enough to the physical layer
+to be useful, but cheap enough that it does not become a slow, expensive overlay,
+turning causal coherence into a link-local operation.
+\end{sourcebox}
+
+\hypertarget{figreturn-security}{}
+
+\computationalfigure
+    {security_overhead_latency_claim.png}
+    {0.88}
+    {Security-overhead latency claim.}
+    {fig:security-overhead}
+
+\EnergyCSVTable
+
+% We generate cryptographic identities that are hidden from everyone and only available
+% through a public-private key exchange, establishing trusted trees from a cold boot.
+\begin{sourcebox}{Expanded description and exact source-table jump for Figure~\ref{fig:security-overhead}}
+\textbf{Figure artifact:}
+\filepath{security_overhead_latency_claim.png}.
+
+\smallskip
+
+\textbf{CSV correspondence:}
+\csvenergy.
+
+\smallskip
+
+\textbf{Exact paper-table jump:}
+\hyperlink{embedded-table-energy}{Jump directly to the embedded page 24 energy/security table panel.}
+
+\smallskip
+
+\textbf{What the plot renders:}
+This plot isolates the MACsec-lite security-overhead row from the same
+energy/power CSV. It is separated from the energy-per-bit plot because the unit
+is nanoseconds, not pJ/bit. The adjacency of the full CSV table makes the
+dimensional separation explicit: two rows belong to the energy budget, while
+one row belongs to the causal latency budget.
+
+\smallskip
+
+\textbf{Interpretation in the paper:}
+The $\leq$ 64 ns security-overhead claim is a bounded-delay
+constraint. The paper's architectural point is that security cannot be allowed
+to reintroduce open-ended ambiguity. If authentication or integrity machinery
+requires unbounded waiting, then the transaction boundary becomes probabilistic
+again, and FITO behavior reappears inside the security layer.
+
+\smallskip
+
+\textbf{Daedaelus/OAE reading:}
+Security has to preserve the same bilateral completion semantics that the link
+is designed to provide. The $\leq$ 64 ns security-overhead claim is a constraint
+on the maximum causal depth allowed. If authentication machinery requires open-ended computation,
+then computational irreducibility takes over, and the transaction boundary becomes probabilistic.
+A secure transaction that cannot finish inside the causal budget is not yet an OAE-style
+transaction.
+\end{sourcebox}
+
+\FloatBarrier
+
+\section{Header Overhead Plot with Formatted CSV Table}
+\label{sec:header-overhead}
+\hypertarget{paper-page-24-header}{}
+
+\noindent
+\textbf{Source-paper locus:} page 24 of the source briefing,
+OAE header-overhead comparison at 64-byte payload.
+\quad
+\sourcepagelink{24}{Open source PDF at page 24.}
+\quad
+\hyperlink{embedded-table-header}{Jump to embedded paper table.}
+
+\medskip
+
+\noindent
+\textbf{Primary CSV spreadsheet:}
+\csvheader.
+
+\medskip
+
+The header-overhead comparison is the most direct page 24 visualization of
+protocol tax at the small-payload boundary. For 64-byte payloads, fixed header
+costs dominate, and the difference between a 4-byte OAE header and heavier
+legacy protocol stacks becomes structurally visible.
+
+\hypertarget{figreturn-header}{}
+
+\computationalfigure
+    {header_overhead_64b_payload.png}
+    {0.96}
+    {Protocol header overhead for a 64-byte payload.}
+    {fig:header-overhead}
+
+\HeaderCSVTable
+
+% IEEE 802 has become a Christmas tree problem: everybody puts their ornaments on it,
+% and after 50 years, the weight of that complexity causes the system to collapse.
+% OAE clears out the cruft in the MAC because we are writing our own, focusing solely
+% on the central trunk of necessary mechanisms.
+\begin{sourcebox}{Expanded description and exact source-table jump for Figure~\ref{fig:header-overhead}}
+\textbf{Figure artifact:}
+\filepath{header_overhead_64b_payload.png}.
+
+\smallskip
+
+\textbf{CSV correspondence:}
+\csvheader.
+
+\smallskip
+
+\textbf{Exact paper-table jump:}
+\hyperlink{embedded-table-header}{Jump directly to the embedded page 24 header-overhead table panel.}
+
+\smallskip
+
+\textbf{What the plot renders:}
+The plot renders the page 24 header-overhead CSV as a horizontal comparison
+across protocol families at a fixed 64-byte payload. OAE's 4-byte fixed header
+appears at 6.3\%. Scale-Up Ethernet appears at 12.5\%, NVLink v3 at 25.0\%,
+UALink projected at 31.3\%, InfiniBand HDR at 100\%, and Ethernet+IP+TCP at
+143.8\%. The full CSV table underneath the plot makes the comparison
+auditable and prevents the figure from floating free of its source rows.
+
+\smallskip
+
+\textbf{Interpretation in the paper:}
+This figure is about representational overhead at the small-message boundary.
+Small payloads are precisely where distributed coordination, atomic commit,
+metadata, acknowledgments, and recovery state can dominate useful payload. The
+header comparison therefore asks how much of the link is being spent on moving
+user data versus carrying the machinery required to recover semantics that the
+link itself did not provide.
+
+\smallskip
+
+\textbf{Daedaelus/OAE reading:}
+Header overhead is not merely syntactic. It is the footprint of the observer's effort
+to force causal invariance upon an underlying system that naturally diverges. A FITO stack
+often needs additional headers, sequence fields, recovery logic, and higher-layer interpretation
+to compensate for the lack of a primitive bilateral transaction boundary. OAE's compact header
+claim is meaningful only if the missing semantics are actually moved into the link primitive rather than
+silently pushed elsewhere. The plot therefore visualizes the computational work of repeatedly
+reconstructing a coherent reference frame in layers above the wire.
+\end{sourcebox}
+
+\FloatBarrier
+
+\section{Failure and CRC Plots with Formatted CSV Table}
+\label{sec:failure-loss-metrics}
+\hypertarget{paper-page-24-failure}{}
+
+\noindent
+\textbf{Source-paper locus:} page 24 of the source briefing,
+OAE failure/loss metrics marked as unsourced action items.
+\quad
+\sourcepagelink{24}{Open source PDF at page 24.}
+\quad
+\hyperlink{embedded-table-failure}{Jump to embedded paper table.}
+
+\medskip
+
+\noindent
+\textbf{Primary CSV spreadsheet:}
+\csvfailure.
+
+\medskip
+
+The failure/loss metrics are deliberately marked as unsourced in the CSV data.
+They should therefore be rendered as a risk-register artifact rather than as
+settled quantitative evidence.
+
+\begin{riskbox}{Fact-checker warning}
+The page 24 failure/loss metrics are useful as a research checklist, but the
+CSV explicitly marks them as unsourced. They should not be promoted to
+Spectrum-facing claims until the underlying sources are identified and cited.
+\end{riskbox}
+
+\hypertarget{figreturn-failure-percentages}{}
+
+\computationalfigure
+    {failure_loss_metrics_unsourced_percentages.png}
+    {0.96}
+    {Percentage-based failure and loss metrics marked as unsourced.}
+    {fig:failure-loss-percentages}
+
+\FailureCSVTable
+
+% We must be careful not to mistake a single thread of history for the robust,
+% causally invariant reality that constitutes actual knowledge—a flaw particularly endemic
+% to unreliable distributed systems protocols like TCP/IP.
+\begin{sourcebox}{Expanded description and exact source-table jump for Figure~\ref{fig:failure-loss-percentages}}
+\textbf{Figure artifact:}
+\filepath{failure_loss_metrics_unsourced_percentages.png}.
+
+\smallskip
+
+\textbf{CSV correspondence:}
+\csvfailure.
+
+\smallskip
+
+\textbf{Exact paper-table jump:}
+\hyperlink{embedded-table-failure}{Jump directly to the embedded page 24 failure/CRC table panel.}
+
+\smallskip
+
+\textbf{What the plot renders:}
+This plot renders only the percentage-valued rows in the failure/loss CSV:
+catastrophic-failure impact, silent failures, and permanent system damage after
+partition. The end-to-end CRC scope row is intentionally omitted from this bar
+chart because \(>2^{32}\) is not a percentage and cannot share the same axis.
+The full CSV table is shown directly below the plot so the reader can see both
+the plotted rows and the deliberately separated CRC boundary row.
+
+\smallskip
+
+\textbf{Interpretation in the paper:}
+The figure should be read as a fact-checking map, not as settled evidence. The
+source CSV labels these values as unsourced action items. That status is
+important: the figure tells the research team which claims are potentially
+important to the Cost-of-FITO story but still need primary support before they
+can be used in publication-facing prose.
+
+\smallskip
+
+\textbf{Daedaelus/OAE reading:}
+The methodological point mirrors the technical point. A system that confuses an intermediate
+branchial state with a causally invariant commitment repeats the FITO error. The chart makes
+the observer's epistemic limits visible: these rows are not final facts; they are
+unclosed transactions in the research process. Until sourced, they remain
+pending state, not completed knowledge.
+\end{sourcebox}
+
+\hypertarget{figreturn-crc}{}
+
+\computationalfigure
+    {failure_loss_crc_scope_note.png}
+    {0.86}
+    {Separate CRC-scope note.}
+    {fig:failure-loss-crc}
+
+\FailureCSVTable
+
+\begin{sourcebox}{Expanded description and exact source-table jump for Figure~\ref{fig:failure-loss-crc}}
+\textbf{Figure artifact:}
+\filepath{failure_loss_crc_scope_note.png}.
+
+\smallskip
+
+\textbf{CSV correspondence:}
+\csvfailure.
+
+\smallskip
+
+\textbf{Exact paper-table jump:}
+\hyperlink{embedded-table-failure}{Jump directly to the embedded page 24 failure/CRC table panel.}
+
+\smallskip
+
+\textbf{What the plot renders:}
+This figure isolates the end-to-end CRC scope claim from the same failure/loss
+CSV. It is rendered as a table-like note because the value \(>2^{32}\) is a
+scope or bound statement, not a failure-share percentage. Displaying it on the
+same bar axis as 80\%, 90\%, and 21\% would be a dimensional category error.
+
+\smallskip
+
+\textbf{Interpretation in the paper:}
+The CRC row concerns the claimed scope of end-to-end detection or coverage,
+whereas the other rows concern shares of failure modes. The paper's discipline
+requires these categories to remain distinct. The separate figure is therefore
+not cosmetic; it is part of the evidence hygiene.
+
+\smallskip
+
+\textbf{Daedaelus/OAE reading:}
+A central premise of OAE is that semantic boundaries must not be blurred. This
+figure applies that premise to the report itself. A CRC-scope bound is not a
+loss percentage, just as forward packet movement is not transaction completion.
+Keeping this row separate preserves the type of the claim.
+\end{sourcebox}
+
+\FloatBarrier
+
+\section{OAE Quantitative Claims Plots with Formatted CSV Tables}
+\label{sec:oae-quantitative-claims}
+\hypertarget{paper-page-24-oae}{}
+
+\noindent
+\textbf{Source-paper locus:} page 24 of the source briefing,
+OAE latency, throughput, demonstrator, and supported-link-rate claims.
+\quad
+\sourcepagelink{24}{Open source PDF at page 24.}
+\quad
+\hyperlink{embedded-table-oae}{Jump to embedded paper table.}
+
+\medskip
+
+\noindent
+\textbf{Primary CSV spreadsheet:}
+\csvoae.
+
+\medskip
+
+The OAE quantitative-claims table aggregates latency, throughput, demonstration,
+and supported-link-rate claims. The critical distinction is between physical
+line rate and transactional completion. FITO systems can optimize the former
+while still exporting ambiguity about the latter.
+
+\hypertarget{figreturn-oae-latency}{}
+
+\computationalfigure
+    {oae_latency_claims_ns.png}
+    {0.96}
+    {OAE latency claims in nanoseconds.}
+    {fig:oae-latency}
+
+\OAEClaimsCSVTable
+
+\begin{sourcebox}{Expanded description and exact source-table jump for Figure~\ref{fig:oae-latency}}
+\textbf{Figure artifact:}
+\filepath{oae_latency_claims_ns.png}.
+
+\smallskip
+
+\textbf{CSV correspondence:}
+\csvoae.
+
+\smallskip
+
+\textbf{Exact paper-table jump:}
+\hyperlink{embedded-table-oae}{Jump directly to the embedded page 24 OAE quantitative-claims table panel.}
+
+\smallskip
+
+\textbf{What the plot renders:}
+This plot extracts the nanosecond-valued latency rows from the OAE quantitative
+claims CSV. It renders the single-hop store-and-forward latency target
+< 100 ns and the transactional sender-to-receiver acknowledgment
+RTT target < 300 ns. The complete CSV table is printed below the
+plot so the latency rows can be compared with the throughput, demonstration,
+and supported-link-rate rows that are not plotted on the same axis.
+
+\smallskip
+
+\textbf{Interpretation in the paper:}
+The latency plot is not merely a speed chart. It is a bounded-uncertainty chart.
+The architectural claim is that the system should not wait indefinitely for
+timeouts, inference, or probabilistic repair to determine whether a sequence of
+updating events has achieved causal closure. Instead, the completion boundary should
+be represented at the link layer and resolved within a bounded interval.
+
+\smallskip
+
+\textbf{Daedaelus/OAE reading:}
+In the Daedaelus frame, the latency bound is a limit on the depth of the unobserved ruliad.
+A FITO system sends, waits, retries, and infers. An OAE system attempts to make
+the bilateral result of the transaction explicit. The < 300 ns
+transactional RTT is therefore a claim about state closure, not merely packet
+delivery time. It measures the interval during which the system is allowed to
+remain in a superposition of possible states before a definitive update is mutually known.
+\end{sourcebox}
+
+\hypertarget{figreturn-oae-throughput}{}
+
+\computationalfigure
+    {oae_throughput_claims_gbps.png}
+    {0.96}
+    {OAE throughput and line-rate claims normalized to Gbit/s.}
+    {fig:oae-throughput}
+
+\OAEClaimsCSVTable
+
+\begin{sourcebox}{Expanded description and exact source-table jump for Figure~\ref{fig:oae-throughput}}
+\textbf{Figure artifact:}
+\filepath{oae_throughput_claims_gbps.png}.
+
+\smallskip
+
+\textbf{CSV correspondence:}
+\csvoae.
+
+\smallskip
+
+\textbf{Exact paper-table jump:}
+\hyperlink{embedded-table-oae}{Jump directly to the embedded page 24 OAE quantitative-claims table panel.}
+
+\smallskip
+
+\textbf{What the plot renders:}
+This plot normalizes the throughput-like rows from the OAE quantitative claims
+CSV into Gbit/s. It places the baseline 200 Gb/s claim, the 1.6 Tb/s roadmap
+claim, 100 GbE references, and related link-rate values into a single scalar
+visual space. The adjacent TeX table is essential because not every plotted
+value has the same engineering status: some rows are throughput targets, some
+are serialization references, and some are demonstrator requirements.
+
+\smallskip
+
+\textbf{Interpretation in the paper:}
+The throughput plot must be read with the latency plot. OAE is not arguing
+that forward line rate alone solves the Cost of FITO. The argument is that a
+link can preserve high physical data movement while also bounding the
+transactional completion interval. Throughput is necessary for practical
+deployment, but it is not sufficient for semantic correctness.
+
+\smallskip
+
+\textbf{Daedaelus/OAE reading:}
+Bandwidth-multiplexing accounts for bits per second. Transaction-multiplexing
+accounts for discrete, causally invariant updates per bounded causal interval. This plot
+shows the compatibility requirement: the atomic primitive must not destroy the
+throughput envelope of the link. However, it also clarifies that throughput is
+only one dimension. The central claim remains the coupling of throughput with
+bounded bilateral completion.
+\end{sourcebox}
+
+\hypertarget{figreturn-oae-link-rates}{}
+
+\computationalfigure
+    {oae_supported_link_rates_gbps.png}
+    {0.86}
+    {Supported OAE link rates rendered as lane capacities.}
+    {fig:oae-supported-link-rates}
+
+\OAEClaimsCSVTable
+
+\begin{sourcebox}{Expanded description and exact source-table jump for Figure~\ref{fig:oae-supported-link-rates}}
+\textbf{Figure artifact:}
+\filepath{oae_supported_link_rates_gbps.png}.
+
+\smallskip
+
+\textbf{CSV correspondence:}
+\csvoae.
+
+\smallskip
+
+\textbf{Exact paper-table jump:}
+\hyperlink{embedded-table-oae}{Jump directly to the embedded page 24 OAE quantitative-claims table panel.}
+
+\smallskip
+
+\textbf{What the plot renders:}
+This plot extracts the supported-link-rate row from the OAE quantitative claims
+CSV and separates it from the broader throughput plot. The values 100, 400,
+800, and 1,600 Gbit lanes are displayed as a discrete ladder of physical lane
+capacities. The full CSV table underneath the plot preserves the relationship
+between this row and the latency, throughput, and demonstrator rows.
+
+\smallskip
+
+\textbf{Interpretation in the paper:}
+The supported-link-rate row defines the scale at which the atomic primitive is
+expected to remain meaningful. A mechanism that works only at a convenient
+low-speed demonstration point would not answer the Ethernet-scale challenge.
+The link-rate ladder therefore frames the deployment requirement: OAE must
+preserve bilateral completion semantics while moving across the same physical
+speed ladder that ordinary Ethernet and scale-up interconnects are expected to
+serve.
+
+\smallskip
+
+\textbf{Daedaelus/OAE reading:}
+The link-rate plot is a scalability constraint on transaction-multiplexing.
+If transaction completion cannot scale with the physical lane, then the design
+falls back into the old separation between fast forward movement and slow
+semantic recovery. The figure therefore names the central engineering burden:
+keep the atomic state transition primitive intact as the lane rate rises.
+\end{sourcebox}
+
+\FloatBarrier
+
+% ============================================================
+% Chapter 4
+% ============================================================
+
+\chapter{Interpretive Synthesis}
+
+\section{From Forward Efficiency to Bilateral Completion}
+\label{sec:forward-efficiency-bilateral-completion}
+
+The page 5 and page 24 figures are connected by a single structural point:
+the inexorable updating of the system and the establishment of a causally invariant state are not the same thing. The atomicity
+plot shows that a high local success probability \(q\) can still yield a low
+global atomicity probability once \(n\) becomes large. The page 24 OAE plots
+then ask what would be required at the interconnect level to make commitment
+itself explicit, bounded, and cheap enough to live near the physical link.
+
+\[
+    \text{Forward line rate} \neq \text{transactional completion rate}.
+\]
+
+Bandwidth-multiplexing divides a channel into flows of bytes. Transaction
+multiplexing divides the link into explicit units of mutually known completion.
+The former can saturate the wire with raw computation while still leaving the observer
+to repair a fragmented reality through timeouts, retransmissions, and higher-level recovery.
+The latter attempts to make the completion boundary visible at the same layer
+where the physical event occurs.
+
+\begin{claimbox}{Daedaelus reading}
+In the Cost-of-FITO frame, the defect is not merely that legacy systems waste
+bandwidth. The deeper defect is that they allow a mere rule application to masquerade
+as a shared, objective feature of the observer's reference frame. The visualized tables
+show the cost of that mistake in three forms: exponential atomicity collapse, protocol
+overhead at small payloads, and the need for bounded bilateral commitment in the link itself.
+\end{claimbox}
+
+\section{What the Figures Prove and What They Do Not Prove}
+\label{sec:what-figures-prove}
+
+These figures prove that the supplied tables can be converted into a coherent
+computational artifact set. They also make the architectural claims visually
+auditable: which values are latency bounds, which are energy bounds, which are
+throughput claims, and which are unsourced risk-register entries.
+
+They do not independently prove the unsourced failure statistics. Those rows
+remain action items. In particular, the percentages for silent failures,
+catastrophic-failure impact, permanent system damage, and the CRC-scope claim
+must be treated as provisional until their primary references are recovered.
+
+\begin{riskbox}{Spectrum-facing discipline}
+For publication-facing prose, preserve the distinction between:
+\begin{enumerate}[leftmargin=*]
+    \item measured or sourced quantitative claims;
+    \item architectural estimates;
+    \item plotted CSV-derived values;
+    \item unsourced action items.
+\end{enumerate}
+The figures are useful precisely because they prevent these categories from
+collapsing into each other.
+\end{riskbox}
+
+% ============================================================
+% Appendix
+% ============================================================
+
+\appendix
+
+\chapter{Embedded Source-Paper Tables with Bidirectional Return Panels}
+
+This appendix embeds the source-paper pages that contain the tables used to
+generate the computational artifacts. Each embedded page has a top navigation
+panel and table-local return panels. The table-local panels contain exact
+return buttons back to the corresponding figure anchors.
+
+\section{Embedded Page 5: Atomicity Sensitivity Table}
+
+\IfFileExists{\sourcepdf}{
+    \includepdf[
+        pages=5,
+        fitpaper=false,
+        pagecommand={\embeddedPageFiveOverlay}
+    ]{\sourcepdf}
+}{
+    \begin{riskbox}{Missing source PDF}
+    Could not find \filepath{Cost-of-FITO-Research-Briefing-for-Dean.pdf}.
+    Place the source PDF next to \filepath{main.tex} to render the embedded
+    page 5 source table with clickable overlay panels.
+    \end{riskbox}
+}
+
+\section{Embedded Page 24: OAE Quantitative Tables}
+
+\IfFileExists{\sourcepdf}{
+    \includepdf[
+        pages=24,
+        fitpaper=false,
+        pagecommand={\embeddedPageTwentyFourOverlay}
+    ]{\sourcepdf}
+}{
+    \begin{riskbox}{Missing source PDF}
+    Could not find \filepath{Cost-of-FITO-Research-Briefing-for-Dean.pdf}.
+    Place the source PDF next to \filepath{main.tex} to render the embedded
+    page 24 source tables with clickable overlay panels.
+    \end{riskbox}
+}
+
+\chapter{Computational Artifact Directory Check}
+
+This appendix re-renders the same expected figure names through the declared
+graphics path. If the canonical image is present in either
+\texttt{cost\_of\_fito\_plots/} or \texttt{computational\_artifacts/}, it will
+appear below. If not, a placeholder will appear.
+
+\section{Directory Check Figures}
+
+\computationalfigure
+    {physical_media_summary_table.png}
+    {0.80}
+    {Directory check: physical media summary table.}
+    {fig:appendix-physical-media}
+
+\computationalfigure
+    {atomicity_sensitivity_pr_atomic_vs_n.png}
+    {0.95}
+    {Directory check: atomicity sensitivity plot.}
+    {fig:appendix-atomicity}
+
+\computationalfigure
+    {energy_per_bit_claims.png}
+    {0.95}
+    {Directory check: energy-per-bit claims plot.}
+    {fig:appendix-energy}
+
+\computationalfigure
+    {security_overhead_latency_claim.png}
+    {0.88}
+    {Directory check: security-overhead latency plot.}
+    {fig:appendix-security}
+
+\computationalfigure
+    {header_overhead_64b_payload.png}
+    {0.95}
+    {Directory check: header-overhead plot.}
+    {fig:appendix-header-overhead}
+
+\computationalfigure
+    {failure_loss_metrics_unsourced_percentages.png}
+    {0.95}
+    {Directory check: unsourced failure/loss percentages plot.}
+    {fig:appendix-failure-loss}
+
+\computationalfigure
+    {failure_loss_crc_scope_note.png}
+    {0.85}
+    {Directory check: CRC-scope note.}
+    {fig:appendix-crc}
+
+\computationalfigure
+    {oae_latency_claims_ns.png}
+    {0.95}
+    {Directory check: OAE latency claims plot.}
+    {fig:appendix-oae-latency}
+
+\computationalfigure
+    {oae_throughput_claims_gbps.png}
+    {0.95}
+    {Directory check: OAE throughput claims plot.}
+    {fig:appendix-oae-throughput}
+
+\computationalfigure
+    {oae_supported_link_rates_gbps.png}
+    {0.88}
+    {Directory check: supported OAE link-rates plot.}
+    {fig:appendix-link-rates}
+
+\chapter{Complete Embedded Source Paper}
+\label{app:complete-source-paper}
+\hypertarget{complete-source-paper}{}
+
+This final appendix embeds the complete original Cost-of-FITO source briefing.
+The earlier appendix embeds only the exact source pages used for the computational
+reconstruction, with table-local return panels. This appendix is deliberately
+more archival: it preserves the full source paper inside the compiled report so
+that the computational figures, extracted tables, and original briefing can be
+audited as a single PDF artifact.
+
+\begin{sourcebox}{Source-paper embedding note}
+The embedded document is expected at:
+\[
+    \texttt{Cost-of-FITO-Research-Briefing-for-Dean.pdf}.
+\]
+Place that PDF in the same directory as \texttt{main.tex}. The directive
+\[
+    \texttt{\textbackslash includepdf[pages=-]\{...\}}
+\]
+imports every page of the source paper at the end of the appendix. The overlay
+used here is intentionally lightweight so it does not obscure the source text.
+\end{sourcebox}
+
+\IfFileExists{\sourcepdf}{
+    \includepdf[
+        pages=-,
+        fitpaper=false,
+        pagecommand={\fullsourcepaperpanel}
+    ]{\sourcepdf}
+}{
+    \begin{riskbox}{Missing complete source PDF}
+    Could not find \filepath{Cost-of-FITO-Research-Briefing-for-Dean.pdf}.
+    Place the source PDF next to \filepath{main.tex} to embed the complete
+    source paper at the end of this appendix.
+    \end{riskbox}
+}
+
+\end{document}

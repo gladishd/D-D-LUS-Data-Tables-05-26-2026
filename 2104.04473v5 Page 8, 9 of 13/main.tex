@@ -1,0 +1,1014 @@
+\documentclass[11pt]{report}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{pdfpages}
+\usepackage{xcolor}
+\usepackage{placeins}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{adjustbox}
+\usepackage{makecell}
+\usepackage[numbers]{natbib}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue,
+    hypertexnames=false
+}
+
+\graphicspath{
+    {figures/}
+    {megatron_lm_plots/}
+    {computational_artifacts/}
+    {pdf_pages/}
+}
+
+\title{Report on Efficient Large-Scale Language Model Training Using Megatron-LM}
+\author{Dean Gladish}
+\date{\today}
+
+% ---------------------------------------------------------------------------
+% Navigation helpers
+% ---------------------------------------------------------------------------
+
+\newcommand{\PaperPageEightLink}{%
+    \hyperlink{source-paper-page-8}{paper page 8: Section 5.1, Table 1, Equation (3), Equation (4), and Figure 10}%
+}
+
+\newcommand{\PaperPageNineLink}{%
+    \hyperlink{source-paper-page-9}{paper page 9: Section 5.2 and Table 2}%
+}
+
+\newcommand{\FigureCatalogLink}{%
+    \hyperlink{figure-catalog}{return to the generated figure catalog}%
+}
+
+\newcommand{\CsvTableOne}{%
+    \texttt{megatron\_lm\_page\_8\_table\_1\_weak\_scaling\_throughput.csv}%
+}
+
+\newcommand{\CsvTableTwo}{%
+    \texttt{megatron\_lm\_page\_9\_table\_2\_ptd\_vs\_zero3.csv}%
+}
+
+\newcommand{\SmallNavButton}[2]{%
+    \colorbox{white}{\fbox{\scriptsize\hyperlink{#1}{#2}}}%
+}
+
+\newcommand{\MediumNavButton}[2]{%
+    \colorbox{white}{\fbox{\small\hyperlink{#1}{#2}}}%
+}
+
+% ---------------------------------------------------------------------------
+% Formatted CSV tables.
+% ---------------------------------------------------------------------------
+
+\newcommand{\RenderTableOneFormatted}{%
+    \begin{table}[H]
+        \centering
+        \scriptsize
+        \caption*{\textbf{Formatted CSV table used by this plot:} \CsvTableOne}
+        \begin{adjustbox}{width=\textwidth}
+            \begin{tabular}{rrrrrrrrrrr}
+                \toprule
+                \makecell{Params\\(B)}
+                & \makecell{Attention\\heads}
+                & \makecell{Hidden\\size}
+                & \makecell{Layers}
+                & \makecell{Tensor\\MP}
+                & \makecell{Pipeline\\MP}
+                & \makecell{GPUs}
+                & \makecell{Batch\\size}
+                & \makecell{TFLOP/s\\per GPU}
+                & \makecell{Peak\\FLOP/s}
+                & \makecell{Aggregate\\PFLOP/s} \\
+                \midrule
+                1.7    & 24  & 2304  & 24  & 1 & 1  & 32   & 512  & 137 & 44\% & 4.4 \\
+                3.6    & 32  & 3072  & 30  & 2 & 1  & 64   & 512  & 138 & 44\% & 8.8 \\
+                7.5    & 32  & 4096  & 36  & 4 & 1  & 128  & 512  & 142 & 46\% & 18.2 \\
+                18.4   & 48  & 6144  & 40  & 8 & 1  & 256  & 1024 & 135 & 43\% & 34.6 \\
+                39.1   & 64  & 8192  & 48  & 8 & 2  & 512  & 1536 & 138 & 44\% & 70.8 \\
+                76.1   & 80  & 10240 & 60  & 8 & 4  & 1024 & 1792 & 140 & 45\% & 143.8 \\
+                145.6  & 96  & 12288 & 80  & 8 & 8  & 1536 & 2304 & 148 & 47\% & 227.1 \\
+                310.1  & 128 & 16384 & 96  & 8 & 16 & 1920 & 2160 & 155 & 50\% & 297.4 \\
+                529.6  & 128 & 20480 & 105 & 8 & 35 & 2520 & 2520 & 163 & 52\% & 410.2 \\
+                1008.0 & 160 & 25600 & 128 & 8 & 64 & 3072 & 3072 & 163 & 52\% & 502.0 \\
+                \bottomrule
+            \end{tabular}
+        \end{adjustbox}
+    \end{table}
+}
+
+\newcommand{\RenderTableTwoFormatted}{%
+    \begin{table}[H]
+        \centering
+        \scriptsize
+        \caption*{\textbf{Formatted CSV table used by this plot:} \CsvTableTwo}
+        \begin{adjustbox}{width=\textwidth}
+            \begin{tabular}{llrrrrrrp{0.28\textwidth}}
+                \toprule
+                \makecell{Scheme}
+                & \makecell{Params\\(B)}
+                & \makecell{Model\\MP}
+                & \makecell{Batch}
+                & \makecell{GPUs}
+                & \makecell{Micro\\batch}
+                & \makecell{TFLOP/s\\per GPU}
+                & \makecell{Training\\days}
+                & \makecell{Note} \\
+                \midrule
+                ZeRO-3 without Model Parallelism & 174.6 & 1   & 1536  & 384  & 4 & 144 & 90  &  \\
+                ZeRO-3 without Model Parallelism & 174.6 & 1   & 1536  & 768  & 2 & 88  & 74  &  \\
+                ZeRO-3 without Model Parallelism & 174.6 & 1   & 1536  & 1536 & 1 & 44  & 74  &  \\
+                ZeRO-3 without Model Parallelism & 529.6 & 1   & 2560* & 640  & 4 & 138 & 169 & 530B model did not fit on 560 GPUs using ZeRO-3 with microbatch size 4; GPUs increased to 640 and global batch size to 2560. \\
+                ZeRO-3 without Model Parallelism & 529.6 & 1   & 2240  & 1120 & 2 & 98  & 137 &  \\
+                ZeRO-3 without Model Parallelism & 529.6 & 1   & 2240  & 2240 & 1 & 48  & 140 &  \\
+                PTD Parallelism                 & 174.6 & 96  & 1536  & 384  & 1 & 153 & 84  &  \\
+                PTD Parallelism                 & 174.6 & 96  & 1536  & 768  & 1 & 149 & 43  &  \\
+                PTD Parallelism                 & 174.6 & 96  & 1536  & 1536 & 1 & 141 & 23  &  \\
+                PTD Parallelism                 & 529.6 & 280 & 2240  & 560  & 1 & 171 & 156 &  \\
+                PTD Parallelism                 & 529.6 & 280 & 2240  & 1120 & 1 & 167 & 80  &  \\
+                PTD Parallelism                 & 529.6 & 280 & 2240  & 2240 & 1 & 159 & 42  &  \\
+                \bottomrule
+            \end{tabular}
+        \end{adjustbox}
+    \end{table}
+}
+
+% ---------------------------------------------------------------------------
+% Figure rendering macros.
+% ---------------------------------------------------------------------------
+
+\newcommand{\RenderLinkedFigureTableOne}[6]{%
+    \phantomsection
+    \hypertarget{fig-#1}{}
+    \IfFileExists{#2}{%
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=#3\textwidth]{#2}
+            \caption[#4]{#4}
+            \label{fig:#1}
+        \end{figure}
+
+        \RenderTableOneFormatted
+
+        \begin{quote}
+            \small
+            \noindent\textbf{CSV source.}
+            \CsvTableOne
+
+            \medskip
+            \noindent\textbf{Paper location.}
+            #5
+
+            \medskip
+            \noindent\textbf{Expanded description.}
+            #6
+
+            \medskip
+            \noindent\textbf{Navigation.}
+            \FigureCatalogLink.
+        \end{quote}
+        \FloatBarrier
+    }{%
+        \noindent\textcolor{red}{Missing image file: \texttt{\detokenize{#2}}}%
+        \par\medskip
+    }%
+}
+
+\newcommand{\RenderLinkedFigureTableTwo}[6]{%
+    \phantomsection
+    \hypertarget{fig-#1}{}
+    \IfFileExists{#2}{%
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=#3\textwidth]{#2}
+            \caption[#4]{#4}
+            \label{fig:#1}
+        \end{figure}
+
+        \RenderTableTwoFormatted
+
+        \begin{quote}
+            \small
+            \noindent\textbf{CSV source.}
+            \CsvTableTwo
+
+            \medskip
+            \noindent\textbf{Paper location.}
+            #5
+
+            \medskip
+            \noindent\textbf{Expanded description.}
+            #6
+
+            \medskip
+            \noindent\textbf{Navigation.}
+            \FigureCatalogLink.
+        \end{quote}
+        \FloatBarrier
+    }{%
+        \noindent\textcolor{red}{Missing image file: \texttt{\detokenize{#2}}}%
+        \par\medskip
+    }%
+}
+
+% ---------------------------------------------------------------------------
+% Exact graph-return groups for embedded appendix paper pages.
+% ---------------------------------------------------------------------------
+
+\newcommand{\TableOneExactGraphButtons}{%
+    \SmallNavButton{fig-weak-scaling-aggregate}{aggregate petaFLOP/s}
+    \SmallNavButton{fig-weak-scaling-per-gpu}{per-GPU throughput}
+    \SmallNavButton{fig-weak-scaling-per-gpu-efficiency-alt}{efficiency alt}
+    \SmallNavButton{fig-weak-scaling-parallelism}{parallelism}
+    \SmallNavButton{fig-weak-scaling-architecture}{architecture}
+    \SmallNavButton{fig-weak-scaling-model-structure}{model structure}
+
+    \medskip
+
+    \SmallNavButton{fig-computational-weak-scaling-aggregate}{comp. aggregate}
+    \SmallNavButton{fig-computational-weak-scaling-per-gpu}{comp. per-GPU}
+    \SmallNavButton{fig-computational-weak-scaling-parallelism}{comp. parallelism}
+    \SmallNavButton{fig-computational-weak-scaling-architecture}{comp. architecture}
+
+    \medskip
+
+    \SmallNavButton{fig-computational-universe-throughput}{universe throughput}
+    \SmallNavButton{fig-node-efficiency-complexity}{node efficiency}
+    \SmallNavButton{fig-architectural-parallelism-topologies}{topologies}
+    \SmallNavButton{fig-representational-structure-evolution}{representational structure}
+}
+
+\newcommand{\TableTwoExactGraphButtons}{%
+    \SmallNavButton{fig-ptd-zero3-training-time}{training time}
+    \SmallNavButton{fig-ptd-zero3-throughput}{throughput}
+    \SmallNavButton{fig-ptd-zero3-teraflops-alt}{teraFLOP/s alt}
+    \SmallNavButton{fig-ptd-zero3-frontier}{frontier}
+    \SmallNavButton{fig-ptd-zero3-training-time-vs-gpus}{time vs GPUs}
+
+    \medskip
+
+    \SmallNavButton{fig-computational-ptd-zero3-training}{comp. training}
+    \SmallNavButton{fig-computational-ptd-zero3-throughput}{comp. throughput}
+    \SmallNavButton{fig-computational-ptd-zero3-frontier}{comp. frontier}
+    \SmallNavButton{fig-temporal-cost-zero-vs-ptd}{temporal cost}
+    \SmallNavButton{fig-methodology-throughput-comparison}{methodology throughput}
+    \SmallNavButton{fig-computational-frontier-exploration}{frontier exploration}
+}
+
+% ---------------------------------------------------------------------------
+% Embedded PDF overlays.
+% ---------------------------------------------------------------------------
+
+\newcommand{\TableOneOverlay}{%
+    \thispagestyle{plain}
+    \phantomsection
+    \label{paper:page8}
+    \label{paper:table1}
+    \hypertarget{source-paper-page-8}{}
+    \hypertarget{source-paper-table-1}{}
+    \begin{picture}(0,0)
+
+        \put(30,25){%
+            \colorbox{white}{%
+                \fbox{%
+                    \hyperlink{figure-catalog}{Back to generated figure catalog}%
+                }%
+            }%
+        }
+
+        \put(270,25){%
+            \colorbox{white}{%
+                \fbox{%
+                    \hyperlink{csv-table-1}{Back to Table 1 CSV source entry}%
+                }%
+            }%
+        }
+
+        \put(22,705){%
+            \colorbox{white}{%
+                \fbox{%
+                    \begin{minipage}{0.88\textwidth}
+                        \scriptsize
+                        \textbf{Source Table 1: Weak-scaling throughput.}
+                        \hfill
+                        \SmallNavButton{figure-catalog}{back to figure catalog}
+                        \SmallNavButton{csv-table-1}{back to CSV entry}
+
+                        \medskip
+                        \textbf{Exact graph-return buttons:}
+
+                        \medskip
+                        \TableOneExactGraphButtons
+                    \end{minipage}
+                }%
+            }%
+        }
+
+    \end{picture}
+}
+
+\newcommand{\TableTwoOverlay}{%
+    \thispagestyle{plain}
+    \phantomsection
+    \label{paper:page9}
+    \label{paper:table2}
+    \hypertarget{source-paper-page-9}{}
+    \hypertarget{source-paper-table-2}{}
+    \begin{picture}(0,0)
+
+        \put(30,25){%
+            \colorbox{white}{%
+                \fbox{%
+                    \hyperlink{figure-catalog}{Back to generated figure catalog}%
+                }%
+            }%
+        }
+
+        \put(270,25){%
+            \colorbox{white}{%
+                \fbox{%
+                    \hyperlink{csv-table-2}{Back to Table 2 CSV source entry}%
+                }%
+            }%
+        }
+
+        \put(22,705){%
+            \colorbox{white}{%
+                \fbox{%
+                    \begin{minipage}{0.88\textwidth}
+                        \scriptsize
+                        \textbf{Source Table 2: PTD Parallelism versus ZeRO-3.}
+                        \hfill
+                        \SmallNavButton{figure-catalog}{back to figure catalog}
+                        \SmallNavButton{csv-table-2}{back to CSV entry}
+
+                        \medskip
+                        \textbf{Exact graph-return buttons:}
+
+                        \medskip
+                        \TableTwoExactGraphButtons
+                    \end{minipage}
+                }%
+            }%
+        }
+
+    \end{picture}
+}
+
+\newcommand{\RenderSourcePDFPageEight}{%
+    \IfFileExists{2104.04473v5.pdf}{%
+        \includepdf[
+            pages=8,
+            pagecommand={\TableOneOverlay},
+            width=\textwidth
+        ]{2104.04473v5.pdf}
+    }{%
+        \IfFileExists{2104.04473v5(5).pdf}{%
+            \includepdf[
+                pages=8,
+                pagecommand={\TableOneOverlay},
+                width=\textwidth
+            ]{2104.04473v5(5).pdf}
+        }{%
+            \noindent\textcolor{red}{Missing source PDF: \texttt{2104.04473v5.pdf} or \texttt{2104.04473v5(5).pdf}}%
+        }%
+    }%
+}
+
+\newcommand{\RenderSourcePDFPageNine}{%
+    \IfFileExists{2104.04473v5.pdf}{%
+        \includepdf[
+            pages=9,
+            pagecommand={\TableTwoOverlay},
+            width=\textwidth
+        ]{2104.04473v5.pdf}
+    }{%
+        \IfFileExists{2104.04473v5(5).pdf}{%
+            \includepdf[
+                pages=9,
+                pagecommand={\TableTwoOverlay},
+                width=\textwidth
+            ]{2104.04473v5(5).pdf}
+        }{%
+            \noindent\textcolor{red}{Missing source PDF: \texttt{2104.04473v5.pdf} or \texttt{2104.04473v5(5).pdf}}%
+        }%
+    }%
+}
+
+\newcommand{\RenderFullSourcePDF}{%
+    \IfFileExists{2104.04473v5.pdf}{%
+        \includepdf[
+            pages=-,
+            pagecommand={},
+            width=\textwidth
+        ]{2104.04473v5.pdf}
+    }{%
+        \IfFileExists{2104.04473v5(5).pdf}{%
+            \includepdf[
+                pages=-,
+                pagecommand={},
+                width=\textwidth
+            ]{2104.04473v5(5).pdf}
+        }{%
+            \noindent\textcolor{red}{Missing source PDF: \texttt{2104.04473v5.pdf} or \texttt{2104.04473v5(5).pdf}}%
+        }%
+    }%
+}
+
+\begin{document}
+
+\pagenumbering{roman}
+
+\maketitle
+
+\begin{abstract}
+% My intuition is, with very little justification, that this probably felt similar
+% to dealing with just a slightly harder problem than dealing with concurrent systems.
+% And that it will seem obvious in retrospect, once there is all of the necessary
+% and sufficient tools to build them in a reasonable way.
+This report reconstructs and analyzes the paper
+\emph{Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM}.
+The central technical question is how tensor, pipeline, and data parallelism can be composed
+to train extremely large transformer models while establishing a deterministic temporal order
+across the distributed cluster and preserving strict serializability.
+The generated figures are treated as computational artifacts derived from two extracted CSV tables:
+the weak-scaling throughput table on page 8 of the source paper, and the PTD-versus-ZeRO-3 comparison
+table on page 9 of the source paper. Each plotted figure is immediately followed by a formatted
+TeX table so that the visual artifact and its numerical substrate remain adjacent in the report.
+\end{abstract}
+
+\tableofcontents
+\clearpage
+
+\pagenumbering{arabic}
+
+\chapter{Introduction}
+
+Large language models create two fundamental systems problems:
+GPU memory is insufficient to hold the full model, and the compute time required for training
+becomes impractical without large-scale parallelism.
+
+% How do distributed applications change if the communication medium is a conveyor belt?
+% There are N computers separated by meters communicating at a rate of C bits per second
+% over D meters of point-to-point communication media with velocity factors of E,
+% the fraction of the speed of light. We must embrace partial orders and localized state.
+The paper studies a composed parallelization strategy using tensor parallelism,
+pipeline parallelism, and data parallelism. The reconstructed plots in this report make that
+composition visible as a set of scaling surfaces: aggregate throughput, per-GPU efficiency,
+model-architecture growth, model-parallel topology, and training-time cost. It is a journey
+through a concurrent system bounded by the speed of light, where every shortcut to establish
+a global temporal order requires an expenditure of communication and synchronization.
+
+\chapter{Parallelism Mechanisms}
+
+\section{Data Parallelism}
+
+% Separating database and application semantics can lead to intrinsically weird reads
+% and writes. Agreement in distributed systems focuses on the need for clock
+% synchronization or causal tracking to enable meaningful consensus on the optimization step.
+Data parallelism replicates the model across workers, shards the input data,
+and periodically synchronizes gradients. This improves throughput by increasing the number
+of examples processed concurrently, but it does not eliminate the global synchronization
+requirement. At sufficiently large scale, the communication and consistency costs become
+first-class system variables rather than implementation details. Just as distributed databases
+rely on serializability and strict linearizability to prevent anomalies, the cluster must
+synchronize to ensure the global optimizer step acts as a unified entity across a consistent namespace.
+
+\section{Pipeline Model Parallelism}
+
+% When you want to solve something concurrent, with a Turing machine, we go and check
+% pairs. And the check pairs can go forever. A deep pipeline introduces a similar delay,
+% necessitating microbatches as localized arithmetic state machines that keep the hardware
+% walking while waiting for global synchronization.
+Pipeline parallelism shards layers across devices. A batch is divided into microbatches,
+which are then executed through a pipeline.
+
+For a pipeline with \(p\) stages and \(m\) microbatches, the pipeline bubble fraction is
+
+\[
+\frac{t_{pb}}{t_{id}} = \frac{p - 1}{m}.
+\]
+
+This expression makes the central scaling pathology explicit:
+as the pipeline grows deeper, the system requires a larger number of microbatches
+to amortize idle time. In causal-system terms, the pipeline bubble is a measurable
+period during which physical computational resources exist but cannot advance because
+the global execution state is not yet safely reconciled in a partial order. It is the distributed-systems
+equivalent of waiting for a globally synchronized clock when local continuous integration of histories would otherwise suffice.
+
+\section{Interleaved Pipeline Schedule}
+
+% We have a profound obsession with forward time execution. The schedule reduces
+% idle time but increases the state transfers, forcing us to explore alternative
+% notions of hierarchical emergence and reconcile sets across the network more frequently.
+If each device is assigned \(v\) model chunks, the bubble fraction becomes
+
+\[
+\frac{t^{\mathrm{int}}_{pb}}{t_{id}}
+=
+\frac{1}{v} \cdot \frac{p - 1}{m}.
+\]
+
+Thus interleaving reduces the bubble by a factor of \(v\), at the cost of additional communication.
+This is the same systems tradeoff in another form: the schedule can reduce idle time, but only
+by increasing the number of state transfers that must be coordinated across the machine. Like
+attempting to find an optimal path through a network subject to instantaneous propagation delays
+and systemic hardware biases, every shortcut requires an expenditure of communication.
+
+\section{Tensor Model Parallelism}
+
+% One level below is called ASM, arithmetic state machines, and then they lead into FSM,
+% and then it leads to logic. It's like object-oriented programming in hardware.
+% Tensor parallelism packages all of that into a black box, confining high-bandwidth
+% operations to local fabrics.
+Tensor parallelism partitions individual transformer layers across GPUs.
+The key advantage is that large GEMM operations can be split across devices,
+but the cost is increased all-reduce communication. Tensor parallelism operates much like
+object-oriented programming in hardware, utilizing arithmetic state machines heavily optimized
+for their local environment. By confining the heaviest communication to intra-node NVLink fabrics,
+the system achieves the necessary density for high-throughput execution without overwhelming the slower
+inter-node network and falling victim to the CAP theorem penalties of WAN communication.
+
+\chapter{Performance Model}
+
+% It took us many weeks and months to figure out how to disentangle the explanation
+% of this, to build on, build on, build on. So it goes fast. The performance model
+% defines the topology of our synthetic causality.
+The paper defines the parallelism dimensions as
+
+\[
+(p, t, d),
+\]
+
+where \(p\) is pipeline-model-parallel size, \(t\) is tensor-model-parallel size,
+and \(d\) is data-parallel size. For \(n\) GPUs,
+
+\[
+p \cdot t \cdot d = n.
+\]
+
+The number of microbatches per pipeline is
+
+\[
+m = \frac{1}{b} \cdot \frac{B}{d},
+\]
+
+where \(B\) is global batch size and \(b\) is microbatch size.
+
+\chapter{Training-Time Estimate}
+
+% The continuous integration of data histories into consistent namespaces allows
+% scaling all the way from the CPU to potentially interplanetary levels, without
+% blocking anywhere. This equation accounts for those underlying delays.
+The approximate end-to-end training time is given by
+
+\[
+\mathrm{Training\ Time}
+\approx
+\frac{8TP}{nX},
+\]
+
+where \(T\) is the number of training tokens, \(P\) is the number of model parameters,
+\(n\) is the number of GPUs, and \(X\) is achieved throughput per GPU.
+
+This equation is the bridge between architecture and operational cost. It says that a model
+is not merely a parameter object \(P\), and a cluster is not merely a count of GPUs \(n\).
+The effective training trajectory is determined by the achieved throughput \(X\), which is
+itself a consequence of communication locality, pipeline scheduling, batch structure, and
+optimizer-state consistency. As happens so often with complex concurrent systems, what seems at
+first like a simple scalar metric hides an architectural reality that requires building
+up an immense context of causal structures before it can be effectively optimized.
+
+\chapter{Data Provenance and Navigation Map}
+
+\hypertarget{figure-catalog}{}
+
+This chapter is the navigation hub for the report. Each generated figure below includes
+three pieces of provenance: the CSV spreadsheet used to generate it, the part of the source
+paper where the underlying table or comparison appears, and an internal jump link to the
+corresponding embedded source-paper page in the appendix.
+
+\section{CSV Sources}
+
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.32\textwidth} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{CSV file} & \textbf{Meaning and source-paper location} \\
+\midrule
+\hypertarget{csv-table-1}{}
+\CsvTableOne
+&
+This spreadsheet corresponds to Table 1 in the paper:
+``Weak-scaling throughput for GPT models ranging from 1 billion to 1 trillion parameters.''
+It is located on \PaperPageEightLink. It contains model size, attention heads, hidden size,
+layer count, tensor-model-parallel size, pipeline-model-parallel size, number of GPUs,
+batch size, achieved teraFLOP/s per GPU, percentage of theoretical peak FLOP/s, and
+aggregate petaFLOP/s.
+
+\medskip
+\textbf{Rendered artifacts generated from this CSV:}
+\begin{itemize}
+    \item \hyperlink{fig-weak-scaling-aggregate}{Weak-scaling aggregate throughput}
+    \item \hyperlink{fig-weak-scaling-per-gpu}{Weak-scaling per-GPU throughput and efficiency}
+    \item \hyperlink{fig-weak-scaling-per-gpu-efficiency-alt}{Alternative per-GPU efficiency view}
+    \item \hyperlink{fig-weak-scaling-parallelism}{Tensor and pipeline parallelism configuration}
+    \item \hyperlink{fig-weak-scaling-architecture}{Architecture growth}
+    \item \hyperlink{fig-weak-scaling-model-structure}{Model-structure growth}
+    \item \hyperlink{fig-computational-weak-scaling-aggregate}{Computational aggregate throughput}
+    \item \hyperlink{fig-computational-weak-scaling-per-gpu}{Computational per-GPU throughput and efficiency}
+    \item \hyperlink{fig-computational-weak-scaling-parallelism}{Computational parallelism configuration}
+    \item \hyperlink{fig-computational-weak-scaling-architecture}{Computational architecture growth}
+    \item \hyperlink{fig-computational-universe-throughput}{Computational-universe throughput scaling}
+    \item \hyperlink{fig-node-efficiency-complexity}{Node efficiency versus complexity}
+    \item \hyperlink{fig-architectural-parallelism-topologies}{Architectural parallelism topologies}
+    \item \hyperlink{fig-representational-structure-evolution}{Evolution of representational structure}
+\end{itemize}
+\\
+\midrule
+\hypertarget{csv-table-2}{}
+\CsvTableTwo
+&
+This spreadsheet corresponds to Table 2 in the paper:
+``Comparison of PTD Parallelism to ZeRO-3 without model parallelism.''
+It is located on \PaperPageNineLink. It contains the scheme, parameter count, model-parallel
+size, batch size, GPU count, microbatch size, achieved teraFLOP/s per GPU, and training time
+for 300B tokens. The paper also visualizes part of this comparison as Figure 10 on
+\PaperPageEightLink.
+
+\medskip
+\textbf{Rendered artifacts generated from this CSV:}
+\begin{itemize}
+    \item \hyperlink{fig-ptd-zero3-training-time}{PTD versus ZeRO-3 training time}
+    \item \hyperlink{fig-ptd-zero3-throughput}{PTD versus ZeRO-3 throughput per GPU}
+    \item \hyperlink{fig-ptd-zero3-teraflops-alt}{Alternative PTD versus ZeRO-3 teraFLOP/s rendering}
+    \item \hyperlink{fig-ptd-zero3-frontier}{PTD versus ZeRO-3 throughput-time frontier}
+    \item \hyperlink{fig-ptd-zero3-training-time-vs-gpus}{Training time versus GPU count}
+    \item \hyperlink{fig-computational-ptd-zero3-training}{Computational PTD versus ZeRO-3 training time}
+    \item \hyperlink{fig-computational-ptd-zero3-throughput}{Computational PTD versus ZeRO-3 throughput}
+    \item \hyperlink{fig-computational-ptd-zero3-frontier}{Computational PTD versus ZeRO-3 frontier}
+    \item \hyperlink{fig-temporal-cost-zero-vs-ptd}{Temporal cost comparison}
+    \item \hyperlink{fig-methodology-throughput-comparison}{Methodology throughput comparison}
+    \item \hyperlink{fig-computational-frontier-exploration}{Computational frontier exploration}
+\end{itemize}
+\\
+\bottomrule
+\end{tabularx}
+
+\section{Generated Figure Catalog}
+
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.38\textwidth} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Generated artifact} & \textbf{Jump link and provenance} \\
+\midrule
+\hyperlink{fig-weak-scaling-aggregate}{Weak-scaling aggregate throughput}
+&
+Derived from \hyperlink{csv-table-1}{page 8 Table 1 CSV}; source paper location:
+\PaperPageEightLink.
+\\
+\midrule
+\hyperlink{fig-weak-scaling-per-gpu}{Weak-scaling per-GPU throughput and efficiency}
+&
+Derived from \hyperlink{csv-table-1}{page 8 Table 1 CSV}; source paper location:
+\PaperPageEightLink.
+\\
+\midrule
+\hyperlink{fig-weak-scaling-per-gpu-efficiency-alt}{Alternative per-GPU efficiency view}
+&
+Derived from \hyperlink{csv-table-1}{page 8 Table 1 CSV}; source paper location:
+\PaperPageEightLink.
+\\
+\midrule
+\hyperlink{fig-weak-scaling-parallelism}{Weak-scaling parallelism configuration}
+&
+Derived from \hyperlink{csv-table-1}{page 8 Table 1 CSV}; source paper location:
+\PaperPageEightLink.
+\\
+\midrule
+\hyperlink{fig-weak-scaling-architecture}{Weak-scaling architecture growth}
+&
+Derived from \hyperlink{csv-table-1}{page 8 Table 1 CSV}; source paper location:
+\PaperPageEightLink.
+\\
+\midrule
+\hyperlink{fig-ptd-zero3-training-time}{PTD versus ZeRO-3 training time}
+&
+Derived from \hyperlink{csv-table-2}{page 9 Table 2 CSV}; source paper location:
+\PaperPageNineLink.
+\\
+\midrule
+\hyperlink{fig-ptd-zero3-throughput}{PTD versus ZeRO-3 throughput per GPU}
+&
+Derived from \hyperlink{csv-table-2}{page 9 Table 2 CSV}; related paper plot:
+Figure 10 on \PaperPageEightLink.
+\\
+\midrule
+\hyperlink{fig-ptd-zero3-frontier}{PTD versus ZeRO-3 throughput-time frontier}
+&
+Derived from \hyperlink{csv-table-2}{page 9 Table 2 CSV}; source paper location:
+\PaperPageNineLink, with related Figure 10 on \PaperPageEightLink.
+\\
+\bottomrule
+\end{tabularx}
+
+\chapter{Rendered Megatron-LM Plot Artifacts}
+
+\section{Weak Scaling Artifacts}
+
+\RenderLinkedFigureTableOne
+{weak-scaling-aggregate}
+{megatron_lm_plots/weak_scaling_aggregate_petaflops_vs_gpus.png}
+{1.00}
+{Weak scaling behavior: achieved aggregate petaFLOP/s versus number of GPUs.}
+{Derived from \hyperlink{csv-table-1}{the Table 1 CSV}; find the original paper table on \PaperPageEightLink.}
+{This plot renders the central end-to-end scaling claim of Section 5.1: as the GPT model family grows from 1.7 billion to 1008 billion parameters, the number of GPUs grows from 32 to 3072 and achieved aggregate throughput rises from 4.4 to 502.0 petaFLOP/s. The paper emphasizes that this is not merely raw hardware accumulation. It shows the best case for bandwidth-multiplexed distributed training: throughput can be made impressive, but only when the execution graph, communication topology, microbatch schedule, and optimizer synchronization discipline are carefully co-designed to manage systemic delays.}
+
+\RenderLinkedFigureTableOne
+{weak-scaling-per-gpu}
+{megatron_lm_plots/weak_scaling_per_gpu_throughput_and_efficiency.png}
+{1.00}
+{Per-GPU throughput and percentage of theoretical peak FLOP/s as model size increases.}
+{Derived from \hyperlink{csv-table-1}{the Table 1 CSV}; find the original paper table on \PaperPageEightLink.}
+{This plot places the two local-efficiency columns from Table 1 on the same visual surface: achieved teraFLOP/s per GPU and percentage of theoretical peak device throughput. The empirical throughput here is a highly legible signal that PTD-P successfully coordinates the execution state without succumbing to overwhelming noise or pseudo-entangled lock states. Adding devices alone would normally enlarge the coordination surface; here, the larger model dimensions make each GPU perform more efficient local computation.}
+
+\RenderLinkedFigureTableOne
+{weak-scaling-per-gpu-efficiency-alt}
+{megatron_lm_plots/weak_scaling_per_gpu_efficiency_vs_model_size.png}
+{1.00}
+{Alternative per-GPU efficiency view versus model size.}
+{Derived from \hyperlink{csv-table-1}{the Table 1 CSV}; find the original paper table on \PaperPageEightLink.}
+{This plot isolates the theoretical-peak-efficiency column and makes the weak-scaling efficiency trend more visible. The movement from 44\% to 52\% of A100 peak is not incidental; it is a compact representation of the claim that larger transformer models improve kernel efficiency. Larger models do not automatically scale: tensor model parallelism across slow inter-node links can become a penalty, and pipeline parallelism introduces bubbles unless the number of microbatches is sufficient. In causal terms, the device is more fully occupied because the system has reduced the fraction of time in which the GPU is waiting for unresolved distributed state.}
+
+\RenderLinkedFigureTableOne
+{weak-scaling-parallelism}
+{megatron_lm_plots/weak_scaling_parallelism_configuration.png}
+{1.00}
+{Tensor-model-parallel and pipeline-model-parallel configuration as parameter count increases.}
+{Derived from \hyperlink{csv-table-1}{the Table 1 CSV}; find the original paper table on \PaperPageEightLink.}
+{This plot visualizes the configuration heuristic: use tensor model parallelism up to the efficient intra-node degree, then use pipeline model parallelism to scale across servers. It mimics the discovery of centralized versus distributed control: tensor parallelism within the server acts as tightly coupled arithmetic state machinery, while pipeline parallelism spans the inter-node gaps, restricted by the speed of light. The figure shows that PTD-P is a topology-aware partitioning strategy that treats the physical network hierarchy as part of the deterministic algorithm.}
+
+\RenderLinkedFigureTableOne
+{weak-scaling-architecture}
+{megatron_lm_plots/weak_scaling_architecture_growth.png}
+{1.00}
+{Architectural growth of the GPT models: hidden size, attention heads, and layer count.}
+{Derived from \hyperlink{csv-table-1}{the Table 1 CSV}; find the original paper table on \PaperPageEightLink.}
+{This plot expands the phrase ``model size'' into its architectural components: hidden size, attention heads, and number of transformer layers. The system problem is that these model-internal dimensions must be mapped onto a finite hierarchy of GPUs, nodes, NVLink fabrics, and InfiniBand links without breaking serializability. The sheer scale of the model serves as the attachment point that makes this complex PTD-P architecture strictly necessary to preserve transformer structure as hidden size expands.}
+
+\RenderLinkedFigureTableOne
+{weak-scaling-model-structure}
+{megatron_lm_plots/weak_scaling_model_structure_growth.png}
+{1.00}
+{Model-structure growth extracted from the weak-scaling table.}
+{Derived from \hyperlink{csv-table-1}{the Table 1 CSV}; find the original paper table on \PaperPageEightLink.}
+{This plot treats Table 1 as a model-family trajectory rather than as a performance table alone. Each row is a feasible point in a constrained design space: the model must fit in memory, the microbatching must keep the pipeline bubble tolerable, the tensor-parallel communication must remain local enough, and the global optimizer step must preserve strict synchronous semantics. This plot is therefore useful as a compact structural map of the experiment, avoiding the thermodynamic limitations of haphazard scaling.}
+
+\section{PTD Parallelism Versus ZeRO-3 Artifacts}
+
+\RenderLinkedFigureTableTwo
+{ptd-zero3-training-time}
+{megatron_lm_plots/ptd_vs_zero3_training_time_days.png}
+{1.00}
+{Training-time comparison between ZeRO-3 without model parallelism and PTD parallelism.}
+{Derived from \hyperlink{csv-table-2}{the Table 2 CSV}; find the original paper table on \PaperPageNineLink.}
+{This plot translates the PTD-P versus ZeRO-3 comparison into the quantity that ultimately matters operationally: end-to-end training days for 300B tokens. Table 2 shows that for the 174.6B model, PTD parallelism falls from 84 days at 384 GPUs to 23 days at 1536 GPUs. The paper attributes the PTD advantage to less cross-node communication and more graceful scaling when the model is too large for efficient data-parallel-only training, which would otherwise introduce massive queuing delays.}
+
+\RenderLinkedFigureTableTwo
+{ptd-zero3-throughput}
+{megatron_lm_plots/ptd_vs_zero3_throughput_per_gpu.png}
+{1.00}
+{Achieved teraFLOP/s per GPU for ZeRO-3 and PTD parallelism.}
+{Derived from \hyperlink{csv-table-2}{the Table 2 CSV}; compare with Figure 10 on \PaperPageEightLink and Table 2 on \PaperPageNineLink.}
+{This plot corresponds most directly to Figure 10 in the paper. It compares achieved per-GPU throughput for PTD-P and ZeRO-3 without model parallelism. With fewer GPUs and microbatch size 4, PTD-P already gives higher throughput, and as GPU count increases, PTD-P scales more gracefully. ZeRO-3 partitions optimizer, gradient, and parameter state, but without model parallelism it induces communication patterns that become expensive at scale. PTD-P better respects the cluster topology.}
+
+\RenderLinkedFigureTableTwo
+{ptd-zero3-teraflops-alt}
+{megatron_lm_plots/ptd_vs_zero3_teraflops_per_gpu.png}
+{1.00}
+{Alternative rendered comparison of achieved teraFLOP/s per GPU.}
+{Derived from \hyperlink{csv-table-2}{the Table 2 CSV}; compare with Figure 10 on \PaperPageEightLink and Table 2 on \PaperPageNineLink.}
+{This alternate throughput rendering emphasizes that the PTD-P advantage is not a plotting artifact. Across both model sizes, ZeRO-3 throughput degrades sharply as the microbatch size is forced down at higher GPU counts, while PTD-P maintains higher per-GPU throughput. Small microbatches can reduce arithmetic efficiency, and poor partitioning can increase communication. From the perspective of reliable distributed construction, this figure shows that useful throughput depends on preserving a coherent state trajectory with minimal unnecessary cross-node reconciliation.}
+
+\RenderLinkedFigureTableTwo
+{ptd-zero3-frontier}
+{megatron_lm_plots/ptd_vs_zero3_throughput_time_frontier.png}
+{1.00}
+{Throughput-time frontier comparing ZeRO-3 and PTD parallelism.}
+{Derived from \hyperlink{csv-table-2}{the Table 2 CSV}; source comparison appears on \PaperPageNineLink, with related Figure 10 on \PaperPageEightLink.}
+{This frontier plot combines the two principal outputs of Table 2: achieved per-GPU throughput and estimated training time. PTD-P moves closer to the optimal region because it retains high per-GPU throughput while additional GPUs reduce elapsed time. ZeRO-3 without model parallelism, by contrast, can add GPUs without achieving proportional time reduction because the communication pattern becomes the limiting factor bounded by propagation constraints.}
+
+\RenderLinkedFigureTableTwo
+{ptd-zero3-training-time-vs-gpus}
+{megatron_lm_plots/ptd_vs_zero3_training_time_vs_gpus.png}
+{1.00}
+{Training time versus GPU count, grouped by model size and parallelization scheme.}
+{Derived from \hyperlink{csv-table-2}{the Table 2 CSV}; source comparison appears on \PaperPageNineLink.}
+{This plot makes the scaling trajectory of training time explicit as GPU count increases. For PTD-P, increasing GPUs materially reduces the days required. For ZeRO-3 without model parallelism, the relationship is weaker and in some cases nearly flat because lower microbatch sizes and heavier cross-node communication erode the expected benefit of parallelism. A distributed system has not truly scaled unless additional devices shorten the causal path to completion.}
+
+\chapter{Rendered Computational Artifacts}
+
+\section{Weak Scaling Computational Artifacts}
+
+\RenderLinkedFigureTableOne
+{computational-weak-scaling-aggregate}
+{computational_artifacts/weak_scaling_aggregate_petaflops_vs_gpus.png}
+{1.00}
+{Computational artifact: weak-scaling aggregate petaFLOP/s versus GPU count.}
+{Derived from \hyperlink{csv-table-1}{the Table 1 CSV}; find the original paper table on \PaperPageEightLink.}
+{This computational artifact independently re-renders the aggregate-throughput column from Table 1. It acts as a verification plot: the extracted CSV is sufficient to reproduce the claimed scaling trajectory. The weak scaling is superlinear because larger models improve GPU utilization while communication time does not grow enough to dominate computation time.}
+
+\RenderLinkedFigureTableOne
+{computational-weak-scaling-per-gpu}
+{computational_artifacts/weak_scaling_per_gpu_throughput_and_efficiency.png}
+{1.00}
+{Computational artifact: per-GPU throughput and theoretical peak efficiency.}
+{Derived from \hyperlink{csv-table-1}{the Table 1 CSV}; find the original paper table on \PaperPageEightLink.}
+{This artifact focuses on the local device-side condition that makes the aggregate scaling plausible. If per-GPU throughput fell as more GPUs were added, the aggregate petaFLOP/s curve would merely reflect brute-force hardware expansion. Instead, the table shows per-GPU throughput increasing from 137 to 163 teraFLOP/s, a result of larger matrix multiplications and carefully controlled causal overhead.}
+
+\RenderLinkedFigureTableOne
+{computational-weak-scaling-parallelism}
+{computational_artifacts/weak_scaling_parallelism_configuration.png}
+{1.00}
+{Computational artifact: tensor and pipeline parallelism configuration.}
+{Derived from \hyperlink{csv-table-1}{the Table 1 CSV}; find the original paper table on \PaperPageEightLink.}
+{This artifact visualizes the division of responsibility. Tensor parallelism rises to 8 and stays there, reflecting that tensor model parallelism is most effective within an eight-GPU server where all-reduce operations exploit high-bandwidth local interconnects. Pipeline parallelism then takes over as the scale-out dimension, increasing to 64. The resulting topology is a negotiated compromise between memory capacity, communication volume, and pipeline-bubble cost.}
+
+\RenderLinkedFigureTableOne
+{computational-weak-scaling-architecture}
+{computational_artifacts/weak_scaling_architecture_growth.png}
+{1.00}
+{Computational artifact: architecture growth across model scales.}
+{Derived from \hyperlink{csv-table-1}{the Table 1 CSV}; find the original paper table on \PaperPageEightLink.}
+{This artifact displays the model-internal dimensions that accompany the scaling experiment. The model family grows in hidden size, attention heads, and depth, while the execution system grows in tensor-parallel, pipeline-parallel, and data-parallel structure. The figure bridges neural architecture and distributed-systems implementation.}
+
+\RenderLinkedFigureTableOne
+{computational-universe-throughput}
+{computational_artifacts/computational_universe_throughput_scaling.png}
+{1.00}
+{Computational-universe rendering of aggregate throughput scaling.}
+{Derived from \hyperlink{csv-table-1}{the Table 1 CSV}; find the original paper table on \PaperPageEightLink.}
+{This stylistic rendering restates the aggregate-throughput trajectory as a systems-scaling landscape. Its purpose is to make the growth in useful distributed computation visually salient. Performance is not a property of bandwidth in isolation; it is a property of the transaction structure imposed on that bandwidth.}
+
+\RenderLinkedFigureTableOne
+{node-efficiency-complexity}
+{computational_artifacts/node_efficiency_vs_complexity.png}
+{1.00}
+{Node efficiency versus model complexity.}
+{Derived from \hyperlink{csv-table-1}{the Table 1 CSV}; find the original paper table on \PaperPageEightLink.}
+{This plot asks whether increasing model complexity causes local device efficiency to collapse. Table 1 shows the opposite trend: achieved peak percentage improves as models become larger. Larger GEMMs improve computational intensity, while the PTD-P configuration prevents communication from overwhelming computation.}
+
+\RenderLinkedFigureTableOne
+{architectural-parallelism-topologies}
+{computational_artifacts/architectural_parallelism_topologies.png}
+{1.00}
+{Architectural parallelism topologies across model scale.}
+{Derived from \hyperlink{csv-table-1}{the Table 1 CSV}; find the original paper table on \PaperPageEightLink.}
+{This topology-oriented rendering emphasizes that the model is not simply split into arbitrary shards. The PTD-P strategy maps transformer computation onto a hierarchical machine: tensor partitions live within high-bandwidth nodes, pipeline stages span nodes, and data parallelism operates over replicated model-parallel groups.}
+
+\RenderLinkedFigureTableOne
+{representational-structure-evolution}
+{computational_artifacts/evolution_of_representational_structure.png}
+{1.00}
+{Evolution of representational structure across model scale.}
+{Derived from \hyperlink{csv-table-1}{the Table 1 CSV}; find the original paper table on \PaperPageEightLink.}
+{This figure treats Table 1 as an evolution of representational structure: hidden dimension, attention heads, and layer count increase together. The plot links model semantics to machine scheduling: the model graph and the cluster graph must co-evolve.}
+
+\section{PTD Versus ZeRO-3 Computational Artifacts}
+
+\RenderLinkedFigureTableTwo
+{computational-ptd-zero3-training}
+{computational_artifacts/ptd_vs_zero3_training_time_days.png}
+{1.00}
+{Computational artifact: PTD versus ZeRO-3 training time in days.}
+{Derived from \hyperlink{csv-table-2}{the Table 2 CSV}; find the original paper table on \PaperPageNineLink.}
+{This computational artifact re-renders the training-time column from Table 2 and makes the practical consequence of the throughput comparison explicit. PTD-P converts additional GPUs into large reductions in training days, avoiding strict serialization stalls.}
+
+\RenderLinkedFigureTableTwo
+{computational-ptd-zero3-throughput}
+{computational_artifacts/ptd_vs_zero3_throughput_per_gpu.png}
+{1.00}
+{Computational artifact: PTD versus ZeRO-3 throughput per GPU.}
+{Derived from \hyperlink{csv-table-2}{the Table 2 CSV}; compare with Figure 10 on \PaperPageEightLink and Table 2 on \PaperPageNineLink.}
+{This artifact restates Figure 10's comparison from the extracted table values. It shows that PTD-P sustains high per-GPU throughput across GPU counts, while ZeRO-3 without model parallelism loses throughput sharply as the number of GPUs increases.}
+
+\RenderLinkedFigureTableTwo
+{computational-ptd-zero3-frontier}
+{computational_artifacts/ptd_vs_zero3_throughput_time_frontier.png}
+{1.00}
+{Computational artifact: PTD versus ZeRO-3 throughput-time frontier.}
+{Derived from \hyperlink{csv-table-2}{the Table 2 CSV}; source comparison appears on \PaperPageNineLink, with related Figure 10 on \PaperPageEightLink.}
+{This frontier artifact makes the tradeoff between throughput and elapsed training time explicit. PTD-P occupies a better region of this frontier because its communication pattern scales more gracefully under relativistic network constraints.}
+
+\RenderLinkedFigureTableTwo
+{temporal-cost-zero-vs-ptd}
+{computational_artifacts/temporal_cost_zero_vs_ptd.png}
+{1.00}
+{Temporal cost comparison between ZeRO-3 and PTD parallelism.}
+{Derived from \hyperlink{csv-table-2}{the Table 2 CSV}; find the original paper table on \PaperPageNineLink.}
+{This artifact isolates temporal cost as the primary variable. The comparison is important because it shows that communication structure appears directly as elapsed time. A scheme can be memory-efficient and still temporally expensive if its synchronization patterns consume the benefit of parallel execution, breaking the strict linearizability required for performance.}
+
+\RenderLinkedFigureTableTwo
+{methodology-throughput-comparison}
+{computational_artifacts/methodology_throughput_comparison.png}
+{1.00}
+{Methodology throughput comparison between ZeRO-3 and PTD parallelism.}
+{Derived from \hyperlink{csv-table-2}{the Table 2 CSV}; compare with Figure 10 on \PaperPageEightLink and Table 2 on \PaperPageNineLink.}
+{This methodology-level plot compares the two training strategies as systems methods rather than as mere software packages. The method of partitioning is itself a performance-critical part of the model training algorithm.}
+
+\RenderLinkedFigureTableTwo
+{computational-frontier-exploration}
+{computational_artifacts/computational_frontier_exploration.png}
+{1.00}
+{Computational frontier exploration of throughput versus temporal cost.}
+{Derived from \hyperlink{csv-table-2}{the Table 2 CSV}; source comparison appears on \PaperPageNineLink, with related Figure 10 on \PaperPageEightLink.}
+{This computational frontier plot is the most direct bridge between the empirical results and a broader critique of bandwidth-multiplexed coordination. The relevant question is whether the distributed system can convert available devices into a completed training transaction with bounded communication overhead and preserved optimizer semantics.}
+
+\chapter{Critical Analysis}
+
+% My intuition is that this probably felt similar to dealing with just a slightly
+% harder problem than dealing with concurrent systems. The transition from impossible
+% to obvious requires wrapping a new context around the facts.
+
+The paper shows that large-scale training efficiency is not merely a matter of adding GPUs.
+The system must manage memory pressure, communication cost, pipeline bubbles,
+and optimizer consistency simultaneously.
+
+From a systems perspective, the important limitation is that bandwidth multiplexing
+does not eliminate coordination cost. Instead, it moves the contention into the scheduling,
+synchronization, and communication layers. The pipeline bubble is a measurable expression
+of lost causal utilization: devices are present, powered, and allocated, yet idle because
+the global computation cannot advance without preserving optimizer-state consistency.
+
+% Like trying to resolve a Turing machine halting problem, the check pairs can go forever.
+% The distributed system must balance local arithmetic state machines against the global,
+% synchronized optimization step to handle causal delays across a massive architecture.
+
+The pipeline bubble is not just a performance artifact.
+It is a visible loss of epistemic continuity: the distributed system has allocated
+physical state machines, but those machines cannot safely advance because the global
+optimizer state has not yet been reconciled. The system therefore spends real time
+maintaining the illusion of coherent forward execution. This is exactly the class of
+coordination penalty that bandwidth multiplexing hides but does not remove.
+
+\chapter{Conclusion}
+
+Megatron-LM demonstrates that trillion-parameter model training is practical when tensor,
+pipeline, and data parallelism are carefully composed. The result is not a simple scaling law,
+but an engineered compromise among memory capacity, communication locality, batch structure,
+and strict optimizer semantics.
+
+% We are often obsessed with forward time execution. Throughput is not merely produced
+% by adding more devices; it relies heavily on our ability to measure and pass along
+% queuing delays while achieving atomic consistency.
+
+The figures reinforce the same conclusion: throughput is not merely produced by adding
+more devices. It is produced by arranging the communication topology, pipeline schedule,
+microbatch structure, and optimizer synchronization discipline so that the distributed
+machine can preserve a coherent training trajectory without violating the thermodynamic limitations of timekeeping.
+
+\appendix
+
+\chapter{Linked Source Paper Locations}
+
+The following appendix pages are embedded from the source PDF. The generated figures above
+link into these pages. Each embedded page includes a visible \textbf{Back to generated figure catalog}
+button near the lower-left corner, plus exact graph-return buttons near the top of the embedded
+paper page.
+
+\section{Source Paper Page 8: Table 1, Training-Time Estimate, and Figure 10}
+
+Page 8 contains Table 1, the weak-scaling throughput table used to generate the weak-scaling
+figures in this report. It also contains the training-time estimate and Figure 10, which visually
+compares PTD-P and ZeRO-3 throughput.
+
+\RenderSourcePDFPageEight
+
+\section{Source Paper Page 9: Table 2, PTD Parallelism Versus ZeRO-3}
+
+Page 9 contains Table 2, the comparison of PTD Parallelism to ZeRO-3 without model parallelism.
+The PTD-versus-ZeRO-3 generated figures in this report are derived from the extracted CSV version
+of this table.
+
+\RenderSourcePDFPageNine
+
+\chapter{Embedded Full Source PDF}
+
+The following pages embed the full source PDF, if the file
+\texttt{2104.04473v5.pdf} or \texttt{2104.04473v5(5).pdf} is present in the same directory
+as this \texttt{main.tex} file.
+
+\RenderFullSourcePDF
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

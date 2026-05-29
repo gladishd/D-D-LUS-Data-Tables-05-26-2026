@@ -1,0 +1,23 @@
+\contentsline {chapter}{\numberline {1}Introduction}{1}{chapter.2}%
+\contentsline {chapter}{\numberline {2}Parallelism Mechanisms}{2}{chapter.3}%
+\contentsline {section}{\numberline {2.1}Data Parallelism}{2}{section.4}%
+\contentsline {section}{\numberline {2.2}Pipeline Model Parallelism}{2}{section.5}%
+\contentsline {section}{\numberline {2.3}Interleaved Pipeline Schedule}{2}{section.6}%
+\contentsline {section}{\numberline {2.4}Tensor Model Parallelism}{3}{section.7}%
+\contentsline {chapter}{\numberline {3}Performance Model}{4}{chapter.8}%
+\contentsline {chapter}{\numberline {4}Training-Time Estimate}{5}{chapter.9}%
+\contentsline {chapter}{\numberline {5}Data Provenance and Navigation Map}{6}{chapter.10}%
+\contentsline {section}{\numberline {5.1}CSV Sources}{8}{section.11}%
+\contentsline {section}{\numberline {5.2}Generated Figure Catalog}{9}{section.12}%
+\contentsline {chapter}{\numberline {6}Rendered Megatron-LM Plot Artifacts}{10}{chapter.13}%
+\contentsline {section}{\numberline {6.1}Weak Scaling Artifacts}{10}{section.14}%
+\contentsline {section}{\numberline {6.2}PTD Parallelism Versus ZeRO-3 Artifacts}{17}{section.33}%
+\contentsline {chapter}{\numberline {7}Rendered Computational Artifacts}{24}{chapter.49}%
+\contentsline {section}{\numberline {7.1}Weak Scaling Computational Artifacts}{24}{section.50}%
+\contentsline {section}{\numberline {7.2}PTD Versus ZeRO-3 Computational Artifacts}{33}{section.75}%
+\contentsline {chapter}{\numberline {8}Critical Analysis}{40}{chapter.94}%
+\contentsline {chapter}{\numberline {9}Conclusion}{41}{chapter.95}%
+\contentsline {chapter}{\numberline {A}Linked Source Paper Locations}{42}{appendix.96}%
+\contentsline {section}{\numberline {A.1}Source Paper Page 8: Table 1, Training-Time Estimate, and Figure 10}{42}{section.97}%
+\contentsline {section}{\numberline {A.2}Source Paper Page 9: Table 2, PTD Parallelism Versus ZeRO-3}{44}{section.99}%
+\contentsline {chapter}{\numberline {B}Embedded Full Source PDF}{46}{appendix.101}%

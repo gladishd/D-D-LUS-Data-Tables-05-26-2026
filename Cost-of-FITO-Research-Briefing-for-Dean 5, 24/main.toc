@@ -1,0 +1,20 @@
+\contentsline {chapter}{\numberline {1}Computational Reconstruction of the Cost-of-FITO Tables}{1}{chapter.1}%
+\contentsline {section}{\numberline {1.1}CSV Sources, Rendered Artifacts, and Exact Paper-Table Jumps}{1}{section.1.1}%
+\contentsline {chapter}{\numberline {2}Page 5: Atomicity Collapse}{3}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Formal Atomicity Model}{3}{section.2.1}%
+\contentsline {section}{\numberline {2.2}Atomicity Sensitivity Plot with Formatted CSV Table}{4}{section.2.2}%
+\contentsline {chapter}{\numberline {3}Page 24: Physical Media and OAE Quantitative Claims}{6}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Physical Media Plot with Formatted CSV Table}{6}{section.3.1}%
+\contentsline {section}{\numberline {3.2}Energy and Security Plots with Formatted CSV Table}{7}{section.3.2}%
+\contentsline {section}{\numberline {3.3}Header Overhead Plot with Formatted CSV Table}{10}{section.3.3}%
+\contentsline {section}{\numberline {3.4}Failure and CRC Plots with Formatted CSV Table}{12}{section.3.4}%
+\contentsline {section}{\numberline {3.5}OAE Quantitative Claims Plots with Formatted CSV Tables}{15}{section.3.5}%
+\contentsline {chapter}{\numberline {4}Interpretive Synthesis}{20}{chapter.4}%
+\contentsline {section}{\numberline {4.1}From Forward Efficiency to Bilateral Completion}{20}{section.4.1}%
+\contentsline {section}{\numberline {4.2}What the Figures Prove and What They Do Not Prove}{20}{section.4.2}%
+\contentsline {chapter}{\numberline {A}Embedded Source-Paper Tables with Bidirectional Return Panels}{22}{appendix.A}%
+\contentsline {section}{\numberline {A.1}Embedded Page 5: Atomicity Sensitivity Table}{22}{section.A.1}%
+\contentsline {section}{\numberline {A.2}Embedded Page 24: OAE Quantitative Tables}{24}{section.A.2}%
+\contentsline {chapter}{\numberline {B}Computational Artifact Directory Check}{26}{appendix.B}%
+\contentsline {section}{\numberline {B.1}Directory Check Figures}{26}{section.B.1}%
+\contentsline {chapter}{\numberline {C}Complete Embedded Source Paper}{32}{appendix.C}%

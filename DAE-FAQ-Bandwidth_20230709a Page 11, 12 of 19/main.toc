@@ -1,0 +1,11 @@
+\contentsline {chapter}{\numberline {1}Purpose and Navigation}{2}{chapter.2}%
+\contentsline {chapter}{\numberline {2}CSV Sources and Artifact Index}{3}{chapter.9}%
+\contentsline {section}{\numberline {2.1}Page 11 CSV: Cellular Fabric / Clos Bandwidth Comparison}{3}{section.10}%
+\contentsline {section}{\numberline {2.2}Page 12 CSV: Clos Functional Bandwidth}{5}{section.12}%
+\contentsline {chapter}{\numberline {3}Page 11 Computational Figures}{7}{chapter.14}%
+\contentsline {section}{\numberline {3.1}Page 11: Cellular Fabric versus Clos Bandwidth}{7}{section.15}%
+\contentsline {chapter}{\numberline {4}Page 12 Computational Figures}{17}{chapter.22}%
+\contentsline {section}{\numberline {4.1}Page 12: Clos Functional Bandwidth by Slice Count}{17}{section.23}%
+\contentsline {chapter}{\numberline {5}Cross-Figure Interpretation}{32}{chapter.33}%
+\contentsline {chapter}{\numberline {A}Embedded Source Paper Tables with Clickable Return Panels}{33}{appendix.34}%
+\contentsline {chapter}{\numberline {B}Full Embedded Source Paper}{37}{appendix.39}%

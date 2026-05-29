@@ -1,0 +1,1064 @@
+\documentclass[11pt]{report}
+
+% ============================================================
+% OAE / FLP2 Page 4 of 11 Computational Figure Report
+% Complete replacement for main.tex
+%
+% Purpose:
+%   1. Render every generated PNG artifact.
+%   2. Make every rendered figure itself clickable.
+%   3. Jump from each figure directly to the relevant embedded source-paper region.
+%   4. Render the corresponding CSV directly under every plot.
+%   5. Format every CSV as a TeXShop / LaTeX table using booktabs + tabularx.
+%   6. Provide verbose, computationally-grounded descriptions for every plot.
+%   7. Provide a CSV Sources section linking every CSV to every rendered artifact.
+%   8. Overlay clickable return panels on the embedded PDF page.
+%   9. Add both general back buttons and exact graph-return buttons on the embedded paper page.
+%  10. Embed the complete original source PDF, unmodified, at the end of the appendix.
+%
+% We must view these artifacts through the computational worldview. They are not merely
+% statistical plots, but exact topological representations of the underlying rules governing
+% the network's behavior. They map the exact boundaries where multiway ambiguity is collapsed.
+% ============================================================
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{grffile}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{pdfpages}
+\usepackage{tikz}
+\usepackage{ifthen}
+\usepackage{hyperref}
+
+% By explicitly configuring the hyperref parameters, we define the deterministic
+% routing of the observer's attention through the document's state space.
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue,
+    filecolor=blue,
+    hypertexnames=false
+}
+
+\graphicspath{
+    {./}
+    {./computational_artifacts/}
+}
+
+% ============================================================
+% Source and Artifact Paths
+% ============================================================
+
+\newcommand{\SourcePDF}{oae-flp2-tufte.pdf}
+
+\newcommand{\CaptionCSV}{oae\_flp2\_page\_4\_of\_11\_figure\_caption.csv}
+\newcommand{\PropertiesCSV}{oae\_flp2\_page\_4\_of\_11\_shannon\_slot\_properties.csv}
+
+% ============================================================
+% Colors
+% ============================================================
+
+\definecolor{DaedalusBlue}{HTML}{1F4E79}
+\definecolor{DaedalusRed}{HTML}{9C2F2F}
+\definecolor{DaedalusGreen}{HTML}{2F6B4F}
+\definecolor{DaedalusGold}{HTML}{A56A00}
+\definecolor{SoftGray}{HTML}{F5F7FA}
+\definecolor{PanelBorder}{HTML}{B7C4D6}
+\definecolor{LinkPanelBlue}{HTML}{EAF2FA}
+\definecolor{LinkPanelRed}{HTML}{FBECEC}
+\definecolor{LinkPanelGreen}{HTML}{EEF8F1}
+\definecolor{LinkPanelGold}{HTML}{FFF6E1}
+
+% ============================================================
+% Column Types
+% ============================================================
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+% ============================================================
+% Utility Macros
+% ============================================================
+
+% When an artifact is missing, it represents a failure of observable state.
+% The observer must explicitly acknowledge this absence rather than halting
+% indefinitely or assuming an ambiguous asynchronous delay.
+\newcommand{\MissingArtifact}[1]{%
+\begin{tcolorbox}[
+    colback=red!4,
+    colframe=red!60!black,
+    title={Missing artifact},
+    sharp corners,
+    boxrule=0.8pt
+]
+The file \texttt{#1} was not found. Check that the file exists relative to
+\texttt{main.tex}.
+\end{tcolorbox}
+}
+
+\newcommand{\RenderArtifact}[2]{%
+\IfFileExists{#2}{%
+    \begin{center}
+    \includegraphics[width=#1\textwidth]{#2}
+    \end{center}
+}{%
+    \MissingArtifact{#2}
+}%
+}
+
+% Establishing a strict causal link between the rendered state and its generative source region.
+\newcommand{\RenderLinkedArtifact}[3]{%
+\IfFileExists{#3}{%
+    \begin{center}
+    \hyperlink{#1}{\includegraphics[width=#2\textwidth]{#3}}
+    \end{center}
+}{%
+    \MissingArtifact{#3}
+}%
+}
+
+\newcommand{\SourceBackButton}[2]{%
+\hyperlink{#1}{\fbox{\strut #2}}%
+}
+
+\newcommand{\JumpButton}[2]{%
+\hyperlink{#1}{\fbox{\strut #2}}%
+}
+
+\newcommand{\FigureNavigation}[4]{%
+\begin{center}
+\small
+\hyperlink{#1}{Jump to exact paper source region}
+\quad$\vert$\quad
+\hyperlink{#2}{Jump to rendered CSV table}
+\quad$\vert$\quad
+\hyperlink{#3}{Jump to CSV source registry}
+\quad$\vert$\quad
+\hyperlink{#4}{Return to figure index}
+\end{center}
+}
+
+% ============================================================
+% Reusable CSV Tables
+% ============================================================
+
+% The CSV is the raw tabular rule structure; rendering it forces the observer to
+% confront the irreducible pathology of probabilistic guesswork in traditional Ethernet.
+\newcommand{\AlohaCSVTable}[1]{%
+\begin{tcolorbox}[
+    colback=red!2,
+    colframe=DaedalusRed,
+    title={CSV rendered under this plot: \texttt{\CaptionCSV}},
+    sharp corners,
+    boxrule=0.8pt,
+    breakable
+]
+\hypertarget{#1}{}
+\small
+\begin{tabularx}{\textwidth}{@{}L{0.10\textwidth}L{0.20\textwidth}L{0.15\textwidth}L{0.21\textwidth}Y@{}}
+\toprule
+\textbf{Page} &
+\textbf{Figure or Caption} &
+\textbf{Source} &
+\textbf{Legend} &
+\textbf{Claim} \\
+\midrule
+4 of 11
+&
+Aloha retransmission catastrophe
+&
+Metcalfe, 2022
+&
+Blue = thinking; orange = retransmitting
+&
+As load increases, retransmissions dominate and throughput collapses. Metcalfe's collision-domain ontology permitted unobservable state divergence, a flaw that persisted well beyond its original context.
+\\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\footnotesize
+\textbf{Local links:}
+\hyperlink{paper:aloha-caption-region}{paper source region}
+\quad$\vert$\quad
+\hyperlink{csv:caption}{canonical CSV table}
+\quad$\vert$\quad
+\hyperlink{csv:sources}{CSV Sources registry}
+\quad$\vert$\quad
+\hyperlink{appendix:complete-original-paper}{complete original source paper}.
+\end{tcolorbox}
+}
+
+\newcommand{\PropertiesCSVTable}[1]{%
+\begin{tcolorbox}[
+    colback=green!2,
+    colframe=DaedalusGreen,
+    title={CSV rendered under this plot: \texttt{\PropertiesCSV}},
+    sharp corners,
+    boxrule=0.8pt,
+    breakable
+]
+\hypertarget{#1}{}
+\small
+\begin{tabularx}{\textwidth}{@{}L{0.07\textwidth}L{0.20\textwidth}Y L{0.25\textwidth}@{}}
+\toprule
+\textbf{Item} &
+\textbf{Property} &
+\textbf{Description} &
+\textbf{State or Bound} \\
+\midrule
+1
+&
+Bilateral resolution
+&
+Both registers reach one of two states---\((M,M)\) or \((\varnothing,\varnothing)\)---with no ambiguous intermediate ownership. The multiway graph collapses into symmetric certainty.
+&
+\((M,M)\) or \((\varnothing,\varnothing)\)
+\\
+\addlinespace
+2
+&
+Bounded completion
+&
+Reconciliation completes within \(\Delta\), which is known, fixed, and causally binding.
+&
+\(\Delta\)
+\\
+\addlinespace
+3
+&
+Informative silence
+&
+If no register update arrives within \(\Delta\), none was sent. Silence is a computationally binding truth, not an asynchronous ambiguity.
+&
+No update within \(\Delta\) means none was sent.
+\\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\footnotesize
+\textbf{Local links:}
+\hyperlink{paper:shannon-properties-region}{paper source region}
+\quad$\vert$\quad
+\hyperlink{csv:properties}{canonical CSV table}
+\quad$\vert$\quad
+\hyperlink{csv:sources}{CSV Sources registry}
+\quad$\vert$\quad
+\hyperlink{appendix:complete-original-paper}{complete original source paper}.
+\end{tcolorbox}
+}
+
+% ============================================================
+% Compile-Safe Source-Page Overlay Macro
+% ============================================================
+%
+% Do not inline this TikZ body directly inside:
+%
+%   \includepdf[pagecommand={...}]
+%
+% Long pagecommand bodies with paragraph breaks can trigger:
+%
+%   Runaway argument?
+%   Paragraph ended before \includepdf was complete.
+%
+% Therefore the overlay is isolated here and passed as a single macro:
+%
+%   pagecommand={\LinkEnabledSourceOverlay}
+%
+% ============================================================
+
+\newcommand{\LinkEnabledSourceOverlay}{%
+\hypertarget{paper:source-top}{}%
+\begin{tikzpicture}[remember picture,overlay]%
+%
+% ------------------------------------------------------------
+% Top navigation panel.
+% ------------------------------------------------------------
+\node[
+    anchor=north west,
+    fill=LinkPanelBlue,
+    draw=DaedalusBlue,
+    rounded corners=2pt,
+    inner sep=5pt,
+    text width=0.88\paperwidth,
+    align=left
+] at ([xshift=0.06\paperwidth,yshift=-0.018\paperheight]current page.north west)
+{%
+    \small
+    \textbf{Embedded source: paper page 4 of 11.}
+    \quad
+    \SourceBackButton{fig:index}{Figure index}
+    \quad
+    \SourceBackButton{csv:sources}{CSV Sources}
+    \quad
+    \SourceBackButton{csv:caption}{Caption CSV}
+    \quad
+    \SourceBackButton{csv:properties}{Properties CSV}
+    \quad
+    \SourceBackButton{fig:aloha-summary-root}{Aloha summary}
+    \quad
+    \SourceBackButton{fig:slot-properties-root}{Slot properties}
+    \quad
+    \SourceBackButton{appendix:complete-original-paper}{Full paper}
+};%
+%
+% ------------------------------------------------------------
+% Aloha retransmission margin-caption anchor and return panel.
+% ------------------------------------------------------------
+\node[
+    anchor=north west,
+    inner sep=0pt
+] at ([xshift=0.64\paperwidth,yshift=-0.53\paperheight]current page.north west)
+{\hypertarget{paper:aloha-caption-region}{}};%
+%
+\node[
+    anchor=north west,
+    fill=LinkPanelRed,
+    draw=DaedalusRed,
+    rounded corners=2pt,
+    inner sep=5pt,
+    text width=0.29\paperwidth,
+    align=left
+] at ([xshift=0.64\paperwidth,yshift=-0.56\paperheight]current page.north west)
+{%
+    \scriptsize
+    \textbf{Aloha retransmission source region.}\\[0.45em]
+    \textbf{General:}
+    \SourceBackButton{fig:index}{Index}
+    \SourceBackButton{csv:sources}{CSV Sources}
+    \SourceBackButton{appendix:complete-original-paper}{Full paper}\\[0.45em]
+    \textbf{Exact graph returns:}\\[0.25em]
+    \SourceBackButton{fig:aloha-summary-root}{Summary card}\\[0.25em]
+    \SourceBackButton{fig:aloha-caption-card}{Caption card}\\[0.45em]
+    \textbf{CSV:}
+    \SourceBackButton{csv:caption}{Canonical CSV}
+};%
+%
+\draw[
+    DaedalusRed,
+    line width=0.8pt,
+    rounded corners=2pt
+]
+([xshift=0.625\paperwidth,yshift=-0.495\paperheight]current page.north west)
+rectangle
+([xshift=0.955\paperwidth,yshift=-0.725\paperheight]current page.north west);%
+%
+% ------------------------------------------------------------
+% Shannon Slot properties anchor and return panel.
+% ------------------------------------------------------------
+\node[
+    anchor=north west,
+    inner sep=0pt
+] at ([xshift=0.09\paperwidth,yshift=-0.57\paperheight]current page.north west)
+{\hypertarget{paper:shannon-properties-region}{}};%
+%
+\node[
+    anchor=north west,
+    fill=LinkPanelGreen,
+    draw=DaedalusGreen,
+    rounded corners=2pt,
+    inner sep=5pt,
+    text width=0.47\paperwidth,
+    align=left
+] at ([xshift=0.08\paperwidth,yshift=-0.70\paperheight]current page.north west)
+{%
+    \scriptsize
+    \textbf{Shannon Slot properties source region.}\\[0.45em]
+    \textbf{General:}
+    \SourceBackButton{fig:index}{Index}
+    \SourceBackButton{csv:sources}{CSV Sources}
+    \SourceBackButton{csv:properties}{Canonical CSV}
+    \SourceBackButton{appendix:complete-original-paper}{Full paper}\\[0.45em]
+    \textbf{Exact graph returns:}\\[0.25em]
+    \SourceBackButton{fig:slot-properties-root}{Root diagram}
+    \quad
+    \SourceBackButton{fig:slot-properties-computational}{Causal diagram}\\[0.25em]
+    \SourceBackButton{fig:slot-properties-bar}{Bar chart}
+    \quad
+    \SourceBackButton{fig:slot-linear-style}{Linear ordering}\\[0.25em]
+    \SourceBackButton{fig:slot-state-bounds-table}{State table}
+};%
+%
+\draw[
+    DaedalusGreen,
+    line width=0.8pt,
+    rounded corners=2pt
+]
+([xshift=0.075\paperwidth,yshift=-0.555\paperheight]current page.north west)
+rectangle
+([xshift=0.615\paperwidth,yshift=-0.695\paperheight]current page.north west);%
+%
+\end{tikzpicture}%
+}
+
+% ============================================================
+% Document Metadata
+% ============================================================
+
+\title{
+    OAE / FLP2 Page 4 of 11\\
+    \large Computational Figure, Adjacent CSV, and Embedded-Paper Link Report
+}
+
+\author{
+    TeXShop Reconstruction Wrapper
+}
+
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{tcolorbox}[
+    colback=SoftGray,
+    colframe=DaedalusBlue,
+    title={Report Purpose},
+    sharp corners,
+    boxrule=0.9pt
+]
+This TeXShop report reconstructs the computational artifacts generated from
+page 4 of 11 of \emph{Circumventing the FLP Impossibility Result with Open
+Atomic Ethernet}. We examine these artifacts not merely as charts, but as precise topological boundaries within the causal graph of the network protocol. Each rendered image is a localized observer's window into the underlying ruliology, strictly hyperlinked to the corresponding region of the embedded source paper. Directly beneath each plot, the corresponding CSV is rendered as a formatted \LaTeX{} table. By treating the system's rules as formal, computable objects, we can observe exactly how the OAE protocol prevents the multiway divergence that dooms asynchronous systems to the FLP impossibility.
+\end{tcolorbox}
+
+\tableofcontents
+\listoffigures
+\clearpage
+
+% ============================================================
+\chapter{Paper Location and Reconstruction Map}
+% ============================================================
+
+\hypertarget{fig:index}{}
+
+The relevant source-paper location is page 4 of 11. Because the source PDF has
+a cover page before the numbered paper begins, paper page 4 of 11 corresponds
+to PDF page 5 in the embedded source PDF.
+
+\begin{tcolorbox}[
+    colback=blue!3,
+    colframe=DaedalusBlue,
+    title={Primary Navigation},
+    sharp corners,
+    boxrule=0.8pt
+]
+\begin{itemize}[leftmargin=1.25em]
+    \item \hyperlink{csv:sources}{Jump to the CSV Sources registry}.
+    \item \hyperlink{csv:caption}{Jump to the canonical Aloha retransmission caption CSV table}.
+    \item \hyperlink{csv:properties}{Jump to the canonical Shannon Slot properties CSV table}.
+    \item \hyperlink{paper:aloha-caption-region}{Jump to the Aloha retransmission source region in the embedded paper}.
+    \item \hyperlink{paper:shannon-properties-region}{Jump to the Shannon Slot properties source region in the embedded paper}.
+    \item \hyperlink{appendix:complete-original-paper}{Jump to the complete unmodified original source paper}.
+\end{itemize}
+\end{tcolorbox}
+
+\begin{table}[H]
+\centering
+\caption{Reconstruction map for page 4 of 11 artifacts.}
+\begin{tabularx}{\textwidth}{@{}L{0.21\textwidth}Y Y Y@{}}
+\toprule
+\textbf{Artifact family} &
+\textbf{Generated image artifact} &
+\textbf{CSV source} &
+\textbf{Paper source region} \\
+\midrule
+Aloha retransmission catastrophe
+&
+\hyperlink{fig:aloha-summary-root}{\texttt{oae\_flp2\_page\_4\_summary\_card.png}};
+\hyperlink{fig:aloha-caption-card}{\texttt{computational\_artifacts/oae\_flp2\_page\_4\_aloha\_retransmission\_caption\_card.png}}
+&
+\hyperlink{csv:caption}{\CaptionCSV}
+&
+\hyperlink{paper:aloha-caption-region}{Paper page 4 of 11, margin-caption region: Aloha retransmission catastrophe.}
+\\
+\addlinespace
+Shannon Slot properties
+&
+\hyperlink{fig:slot-properties-root}{\texttt{oae\_flp2\_page\_4\_shannon\_slot\_properties.png}};
+\hyperlink{fig:slot-properties-computational}{\texttt{computational\_artifacts/oae\_flp2\_page\_4\_shannon\_slot\_properties.png}};
+\hyperlink{fig:slot-properties-bar}{\texttt{computational\_artifacts/oae\_flp2\_page\_4\_shannon\_slot\_properties\_bar.png}};
+\hyperlink{fig:slot-linear-style}{\texttt{computational\_artifacts/oae\_flp2\_page\_4\_shannon\_slot\_linear\_style.png}};
+\hyperlink{fig:slot-state-bounds-table}{\texttt{computational\_artifacts/oae\_flp2\_page\_4\_shannon\_slot\_state\_bounds\_table.png}}
+&
+\hyperlink{csv:properties}{\PropertiesCSV}
+&
+\hyperlink{paper:shannon-properties-region}{Paper page 4 of 11, Shannon Slot properties list: bilateral resolution, bounded completion, informative silence.}
+\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================
+\chapter{Rendered Computational Figures with Adjacent CSV Tables}
+% ============================================================
+
+% ------------------------------------------------------------
+\section{Aloha Retransmission Catastrophe: Summary Card}
+% ------------------------------------------------------------
+
+\hypertarget{fig:aloha-summary-root}{}
+
+\begin{figure}[H]
+\centering
+\RenderLinkedArtifact{paper:aloha-caption-region}{0.98}{oae_flp2_page_4_summary_card.png}
+\caption{Root-level summary card for the Aloha retransmission catastrophe. Click the image to jump to the corresponding source-paper region.}
+\end{figure}
+
+\AlohaCSVTable{csv-under:aloha-summary-root}
+
+\FigureNavigation{paper:aloha-caption-region}{csv-under:aloha-summary-root}{csv:sources}{fig:index}
+
+\begin{tcolorbox}[
+    colback=red!3,
+    colframe=DaedalusRed,
+    title={Expanded Description},
+    sharp corners,
+    boxrule=0.8pt,
+    breakable
+]
+This figure corresponds to \texttt{\CaptionCSV}. It reconstructs the paper's
+margin-caption claim that the historical Aloha/Ethernet collision-domain model
+suffered an inevitable retransmission catastrophe. As load increases, the system devolves
+into a computationally irreducible cascade, where the retransmission traffic
+consumes the very channel it attempts to govern.
+
+When a communication substrate fails to enforce bilateral resolution, it fractures the shared epistemic state. The sender lacks a single, coherent thread of experience regarding the receiver's state. If you start having multiple ambiguous threads of experience going in a system, it doesn't make sense to the observer. In the absence of definitive observation, failed transmission simply produces more future transmission, trapping the network in an infinite loop of recovery instead of advancing the computation.
+
+This artifact therefore functions as a historical and computational warning:
+a substrate that exports only unilateral send semantics forces higher layers to
+reconstruct missing state by brute-force inference. Those mechanisms recover
+reliability only by spending time, bandwidth, and state on probabilistic guesswork across an unbounded rule space.
+\end{tcolorbox}
+
+% ------------------------------------------------------------
+\section{Aloha Retransmission Catastrophe: Caption Card}
+% ------------------------------------------------------------
+
+\hypertarget{fig:aloha-caption-card}{}
+
+\begin{figure}[H]
+\centering
+\RenderLinkedArtifact{paper:aloha-caption-region}{0.98}{computational_artifacts/oae_flp2_page_4_aloha_retransmission_caption_card.png}
+\caption{Computational artifact rendering the Aloha retransmission catastrophe caption as a visual claim card. Click the image to jump to the corresponding source-paper region.}
+\end{figure}
+
+\AlohaCSVTable{csv-under:aloha-caption-card}
+
+\FigureNavigation{paper:aloha-caption-region}{csv-under:aloha-caption-card}{csv:sources}{fig:index}
+
+\begin{tcolorbox}[
+    colback=red!3,
+    colframe=DaedalusRed,
+    title={Expanded Description},
+    sharp corners,
+    boxrule=0.8pt,
+    breakable
+]
+This figure is a direct visual rendering of the single-row CSV
+\texttt{\CaptionCSV}. The card format is highly intentional because the source
+data is qualitative rather than metric; it defines the underlying structural failures of the rule space rather than measuring transient load. It preserves the conceptual claim as a structured computational object.
+
+This artifact isolates the recursive pathology of contention-based recovery. A
+conventional asynchronous network does not expose a clean, unified worldview to its endpoints. Timeouts, heartbeats, and exponential backoffs are not merely auxiliary mechanisms; they are symptoms of a protocol attempting to reverse-engineer computationally irreducible histories because the substrate failed to preserve the causal knowledge necessary for true deterministic resolution.
+\end{tcolorbox}
+
+% ------------------------------------------------------------
+\section{Shannon Slot Properties: Root-Level Properties Diagram}
+% ------------------------------------------------------------
+
+\hypertarget{fig:slot-properties-root}{}
+
+\begin{figure}[H]
+\centering
+\RenderLinkedArtifact{paper:shannon-properties-region}{0.98}{oae_flp2_page_4_shannon_slot_properties.png}
+\caption{Root-level Shannon Slot properties artifact. Click the image to jump to the corresponding source-paper region.}
+\end{figure}
+
+\PropertiesCSVTable{csv-under:slot-properties-root}
+
+\FigureNavigation{paper:shannon-properties-region}{csv-under:slot-properties-root}{csv:sources}{fig:index}
+
+\begin{tcolorbox}[
+    colback=green!3,
+    colframe=DaedalusGreen,
+    title={Expanded Description},
+    sharp corners,
+    boxrule=0.8pt,
+    breakable
+]
+This figure corresponds to \texttt{\PropertiesCSV}. The spreadsheet formalizes
+three required Shannon Slot properties: bilateral resolution, bounded
+completion, and informative silence.
+
+A Shannon Slot is not merely a time interval. It is a strict causal boundary that forces the multiway graph of possible states to collapse into a single, shared thread of experience for both nodes. Classical slotting merely partitions access; OAE slotting partitions reality.
+
+The figure translates this conceptual inversion into a visual grammar. We are no longer asking who may use the wire now. We are demanding a common register outcome that both endpoints agree upon at the reconciliation boundary. By enforcing informative silence, the system ensures that the absence of a signal is itself a computationally binding truth---a definitive outcome rather than the unresolvable ambiguity that plagues traditional networks.
+\end{tcolorbox}
+
+% ------------------------------------------------------------
+\section{Shannon Slot Properties: Computational Artifact Properties Diagram}
+% ------------------------------------------------------------
+
+\hypertarget{fig:slot-properties-computational}{}
+
+\begin{figure}[H]
+\centering
+\RenderLinkedArtifact{paper:shannon-properties-region}{0.98}{computational_artifacts/oae_flp2_page_4_shannon_slot_properties.png}
+\caption{Computational artifact rendering Shannon Slot properties as a causal-state diagram. Click the image to jump to the corresponding source-paper region.}
+\end{figure}
+
+\PropertiesCSVTable{csv-under:slot-properties-computational}
+
+\FigureNavigation{paper:shannon-properties-region}{csv-under:slot-properties-computational}{csv:sources}{fig:index}
+
+\begin{tcolorbox}[
+    colback=green!3,
+    colframe=DaedalusGreen,
+    title={Expanded Description},
+    sharp corners,
+    boxrule=0.8pt,
+    breakable
+]
+This figure is generated from \texttt{\PropertiesCSV}. It represents the three
+Shannon Slot invariants as a strict causal sequence:
+
+\[
+    \text{Bilateral Resolution}
+    \longrightarrow
+    \text{Bounded Completion}
+    \longrightarrow
+    \text{Informative Silence}.
+\]
+
+This is not empirical measurement; it is a definitional pipeline, delineating
+the ruliological requirements for the link abstraction. This causal strictness is the mechanism by which OAE circumvents the FLP impossibility. The FLP adversary relies entirely on the divergent multiway branches of unbounded asynchronous delay. If silence cannot be distinguished from slowness, the observer is paralyzed, unable to safely coarse-grain its state to make a consensus decision. OAE constructs common knowledge exactly at the link boundary, enforcing a rule that prevents the state space from fracturing.
+\end{tcolorbox}
+
+% ------------------------------------------------------------
+\section{Shannon Slot Properties: Bar Chart of Defined Invariants}
+% ------------------------------------------------------------
+
+\hypertarget{fig:slot-properties-bar}{}
+
+\begin{figure}[H]
+\centering
+\RenderLinkedArtifact{paper:shannon-properties-region}{0.98}{computational_artifacts/oae_flp2_page_4_shannon_slot_properties_bar.png}
+\caption{Bar-chart rendering of Shannon Slot properties as defined invariants. Click the image to jump to the corresponding source-paper region.}
+\end{figure}
+
+\PropertiesCSVTable{csv-under:slot-properties-bar}
+
+\FigureNavigation{paper:shannon-properties-region}{csv-under:slot-properties-bar}{csv:sources}{fig:index}
+
+\begin{tcolorbox}[
+    colback=blue!3,
+    colframe=DaedalusBlue,
+    title={Expanded Description},
+    sharp corners,
+    boxrule=0.8pt,
+    breakable
+]
+This figure corresponds to \texttt{\PropertiesCSV}. The vertical value is fixed
+at \(1\) for each property because the table declares the presence of required
+invariants rather than measuring scalar quantities. The bar chart is therefore
+a categorical proof scaffold, mapping the structural necessities of the rules.
+
+OAE does not rely on merely bounded time; it requires a structural guarantee that both observers inhabit the exact same computational state. A merely synchronous link can still leave observers on divergent threads of experience if failures are not perfectly observable. We require a stronger condition: both parties must reach an identical epistemic state at the boundary. Formally, the rules must force the outcome into symmetric states, excluding any asymmetry. Each bar represents one irreducible constraint necessary to collapse the fundamental ambiguity of the channel.
+\end{tcolorbox}
+
+% ------------------------------------------------------------
+\section{Shannon Slot Properties: Linear-Style Ordering}
+% ------------------------------------------------------------
+
+\hypertarget{fig:slot-linear-style}{}
+
+\begin{figure}[H]
+\centering
+\RenderLinkedArtifact{paper:shannon-properties-region}{0.98}{computational_artifacts/oae_flp2_page_4_shannon_slot_linear_style.png}
+\caption{Linear-style visual ordering of the Shannon Slot properties. Click the image to jump to the corresponding source-paper region.}
+\end{figure}
+
+\PropertiesCSVTable{csv-under:slot-linear-style}
+
+\FigureNavigation{paper:shannon-properties-region}{csv-under:slot-linear-style}{csv:sources}{fig:index}
+
+\begin{tcolorbox}[
+    colback=yellow!5,
+    colframe=DaedalusGold,
+    title={Expanded Description},
+    sharp corners,
+    boxrule=0.8pt,
+    breakable
+]
+This figure is derived from the ordered \texttt{item} column in
+\texttt{\PropertiesCSV}. The linear fit should not be read as a physical law
+or as a numerical claim, but as a definitional pipeline of rules showing the
+progression of epistemic repair across the network fabric.
+
+Timeout-based systems merely guess at the computational state of their peers; slot-bounded systems decide. The broader interpretive force is that these three properties are not optional optimizations; they are a necessary sequence for eliminating the multiway ambiguity that empowers the asynchronous FLP model. Remove bilateral resolution, and the observers drift into isolated threads of experience. Remove informative silence, and the system must rely on heartbeats and guesswork to navigate an ever-expanding rule space.
+\end{tcolorbox}
+
+% ------------------------------------------------------------
+\section{Shannon Slot Properties: State and Boundary Table Artifact}
+% ------------------------------------------------------------
+
+\hypertarget{fig:slot-state-bounds-table}{}
+
+\begin{figure}[H]
+\centering
+\RenderLinkedArtifact{paper:shannon-properties-region}{0.98}{computational_artifacts/oae_flp2_page_4_shannon_slot_state_bounds_table.png}
+\caption{Image artifact rendering the Shannon Slot state and boundary summary table. Click the image to jump to the corresponding source-paper region.}
+\end{figure}
+
+\PropertiesCSVTable{csv-under:slot-state-bounds-table}
+
+\FigureNavigation{paper:shannon-properties-region}{csv-under:slot-state-bounds-table}{csv:sources}{fig:index}
+
+\begin{tcolorbox}[
+    colback=green!3,
+    colframe=DaedalusGreen,
+    title={Expanded Description},
+    sharp corners,
+    boxrule=0.8pt,
+    breakable
+]
+This figure corresponds to \texttt{\PropertiesCSV}, but renders the data as a
+visual table rather than a chart. The row entries define the ruliological
+conditions of the protocol rather than observed measurements.
+
+The artifact serves as a formal declaration of the boundary states. It guarantees that the underlying interaction resolves into a definitive, symmetric state within a bounded duration. This is the essential move from mere message transport to establishing a genuinely shared, coherent computational worldview between interacting entities. OAE does not pretend the FLP impossibility is false; it neutralizes it by fundamentally redefining the basic exported primitive of the link, replacing the ambiguous asynchronous send with bounded bilateral reconciliation.
+\end{tcolorbox}
+
+\FloatBarrier
+
+% ============================================================
+\chapter{CSV Sources}
+% ============================================================
+
+\hypertarget{csv:sources}{}
+
+\begin{tcolorbox}[
+    colback=SoftGray,
+    colframe=DaedalusBlue,
+    title={CSV Sources Registry},
+    sharp corners,
+    boxrule=0.8pt
+]
+This section records which spreadsheet generated each rendered artifact. Each
+artifact link jumps to the exact rendered figure. Each paper-region link jumps
+to the corresponding overlaid region in the embedded source PDF. The same CSVs
+are also rendered directly under each corresponding plot in the figure chapter.
+\end{tcolorbox}
+
+\begin{table}[H]
+\centering
+\caption{CSV source registry linking each spreadsheet to every rendered artifact.}
+\begin{tabularx}{\textwidth}{@{}L{0.29\textwidth}Y L{0.25\textwidth}@{}}
+\toprule
+\textbf{CSV source} &
+\textbf{Rendered artifacts using this CSV} &
+\textbf{Embedded paper source region} \\
+\midrule
+\texttt{\CaptionCSV}
+&
+\begin{itemize}[leftmargin=1.1em, itemsep=0.2em]
+    \item \hyperlink{fig:aloha-summary-root}{Aloha retransmission catastrophe: summary card}.
+    \item \hyperlink{fig:aloha-caption-card}{Aloha retransmission catastrophe: caption card}.
+\end{itemize}
+&
+\hyperlink{paper:aloha-caption-region}{Aloha retransmission caption region}
+\\
+\addlinespace
+\texttt{\PropertiesCSV}
+&
+\begin{itemize}[leftmargin=1.1em, itemsep=0.2em]
+    \item \hyperlink{fig:slot-properties-root}{Shannon Slot properties: root-level diagram}.
+    \item \hyperlink{fig:slot-properties-computational}{Shannon Slot properties: computational diagram}.
+    \item \hyperlink{fig:slot-properties-bar}{Shannon Slot properties: bar chart}.
+    \item \hyperlink{fig:slot-linear-style}{Shannon Slot properties: linear-style ordering}.
+    \item \hyperlink{fig:slot-state-bounds-table}{Shannon Slot properties: state and boundary table artifact}.
+\end{itemize}
+&
+\hyperlink{paper:shannon-properties-region}{Shannon Slot properties source region}
+\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{center}
+\small
+\hyperlink{fig:index}{Return to figure index}
+\quad$\vert$\quad
+\hyperlink{paper:source-top}{Jump to link-enabled source-paper page}
+\quad$\vert$\quad
+\hyperlink{appendix:complete-original-paper}{Jump to complete original source paper}
+\end{center}
+
+% ============================================================
+\chapter{Canonical CSV Source Tables Rendered in \LaTeX}
+% ============================================================
+
+% ------------------------------------------------------------
+\section{Aloha Retransmission Catastrophe Caption CSV}
+% ------------------------------------------------------------
+
+\hypertarget{csv:caption}{}
+
+\begin{tcolorbox}[
+    colback=SoftGray,
+    colframe=DaedalusRed,
+    title={Canonical CSV Source: Aloha Retransmission Catastrophe Caption},
+    sharp corners,
+    boxrule=0.8pt,
+    breakable
+]
+\texttt{\CaptionCSV}
+
+\medskip
+Used by:
+\hyperlink{fig:aloha-summary-root}{Aloha summary card}
+and
+\hyperlink{fig:aloha-caption-card}{Aloha caption card}.
+
+\medskip
+Paper source region:
+\hyperlink{paper:aloha-caption-region}{embedded Aloha retransmission caption region}.
+\end{tcolorbox}
+
+\begin{table}[H]
+\centering
+\caption{Formatted canonical rendering of \texttt{\CaptionCSV}.}
+\begin{tabularx}{\textwidth}{@{}L{0.10\textwidth}L{0.20\textwidth}L{0.15\textwidth}L{0.21\textwidth}Y@{}}
+\toprule
+\textbf{Page} &
+\textbf{Figure or Caption} &
+\textbf{Source} &
+\textbf{Legend} &
+\textbf{Claim} \\
+\midrule
+4 of 11
+&
+Aloha retransmission catastrophe
+&
+Metcalfe, 2022
+&
+Blue = thinking; orange = retransmitting
+&
+As load increases, retransmissions dominate and throughput collapses. Metcalfe's collision-domain ontology permitted unobservable state divergence, a flaw that persisted beyond its original context.
+\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{center}
+\small
+\hyperlink{paper:aloha-caption-region}{Jump to exact paper source region}
+\quad$\vert$\quad
+\hyperlink{csv:sources}{Return to CSV Sources registry}
+\quad$\vert$\quad
+\hyperlink{fig:index}{Return to figure index}
+\end{center}
+
+% ------------------------------------------------------------
+\section{Shannon Slot Properties CSV}
+% ------------------------------------------------------------
+
+\hypertarget{csv:properties}{}
+
+\begin{tcolorbox}[
+    colback=SoftGray,
+    colframe=DaedalusGreen,
+    title={Canonical CSV Source: Shannon Slot Properties},
+    sharp corners,
+    boxrule=0.8pt,
+    breakable
+]
+\texttt{\PropertiesCSV}
+
+\medskip
+Used by:
+\hyperlink{fig:slot-properties-root}{root-level Shannon Slot properties diagram},
+\hyperlink{fig:slot-properties-computational}{computational Shannon Slot properties diagram},
+\hyperlink{fig:slot-properties-bar}{bar chart},
+\hyperlink{fig:slot-linear-style}{linear-style ordering},
+and
+\hyperlink{fig:slot-state-bounds-table}{state and boundary table artifact}.
+
+\medskip
+Paper source region:
+\hyperlink{paper:shannon-properties-region}{embedded Shannon Slot properties source region}.
+\end{tcolorbox}
+
+\begin{table}[H]
+\centering
+\caption{Formatted canonical rendering of \texttt{\PropertiesCSV}.}
+\begin{tabularx}{\textwidth}{@{}L{0.07\textwidth}L{0.20\textwidth}Y L{0.25\textwidth}@{}}
+\toprule
+\textbf{Item} &
+\textbf{Property} &
+\textbf{Description} &
+\textbf{State or Bound} \\
+\midrule
+1
+&
+Bilateral resolution
+&
+Both registers reach one of two states---\((M,M)\) or \((\varnothing,\varnothing)\)---with no ambiguous intermediate ownership. The multiway graph collapses into symmetric certainty.
+&
+\((M,M)\) or \((\varnothing,\varnothing)\)
+\\
+\addlinespace
+2
+&
+Bounded completion
+&
+Reconciliation completes within \(\Delta\), which is known, fixed, and causally binding.
+&
+\(\Delta\)
+\\
+\addlinespace
+3
+&
+Informative silence
+&
+If no register update arrives within \(\Delta\), none was sent. Silence is a computationally binding truth, not an asynchronous ambiguity.
+&
+No update within \(\Delta\) means none was sent.
+\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{center}
+\small
+\hyperlink{paper:shannon-properties-region}{Jump to exact paper source region}
+\quad$\vert$\quad
+\hyperlink{csv:sources}{Return to CSV Sources registry}
+\quad$\vert$\quad
+\hyperlink{fig:index}{Return to figure index}
+\end{center}
+
+% ============================================================
+\chapter{Interactive HTML Artifact Registry}
+% ============================================================
+
+The Plotly HTML files below are interactive browser artifacts. Standard
+\LaTeX{} engines do not render HTML inside the PDF. They should either remain
+as linked companion artifacts or be exported to PNG/PDF before inclusion.
+
+\begin{table}[H]
+\centering
+\caption{Interactive Plotly companion artifacts.}
+\begin{tabularx}{\textwidth}{@{}L{0.46\textwidth}Y@{}}
+\toprule
+\textbf{HTML artifact} & \textbf{Role} \\
+\midrule
+\texttt{plots/oae\_flp2\_page\_4\_combined\_semantic\_summary.html}
+&
+Interactive combined semantic summary of retransmission collapse and Shannon Slot invariants.
+\\
+\addlinespace
+\texttt{plots/oae\_flp2\_page\_4\_shannon\_slot\_properties\_bar.html}
+&
+Interactive bar-chart rendering of Shannon Slot formal properties.
+\\
+\addlinespace
+\texttt{plots/oae\_flp2\_page\_4\_shannon\_slot\_state\_bounds\_table.html}
+&
+Interactive table rendering of Shannon Slot state and bound claims.
+\\
+\addlinespace
+\texttt{plots/oae\_flp2\_page\_4\_aloha\_retransmission\_caption\_card.html}
+&
+Interactive explanatory card for the Aloha retransmission catastrophe caption.
+\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================
+\appendix
+\chapter{Link-Enabled Source-Paper Page}
+% ============================================================
+
+\begin{tcolorbox}[
+    colback=SoftGray,
+    colframe=DaedalusBlue,
+    title={Link-Enabled Embedded Source Page},
+    sharp corners,
+    boxrule=0.8pt
+]
+This appendix section embeds the relevant source-paper page with link overlays.
+It is not the archival copy of the full paper. It is the navigable source page
+used by the clickable figures above.
+
+\medskip
+For the complete unmodified original source paper, jump to:
+\hyperlink{appendix:complete-original-paper}{Complete Original Source Paper}.
+\end{tcolorbox}
+
+% ============================================================
+% Embedded paper page 4 of 11 = PDF page 5.
+%
+% The pagecommand is intentionally a single macro call.
+% This prevents the pdfpages runaway-argument failure caused by
+% paragraph breaks inside a long inline pagecommand body.
+% ============================================================
+
+\includepdf[
+    pages=5,
+    pagecommand={\LinkEnabledSourceOverlay}
+]{\SourcePDF}
+
+% ============================================================
+\chapter{Complete Original Source Paper}
+% ============================================================
+
+\hypertarget{appendix:complete-original-paper}{}
+
+\begin{tcolorbox}[
+    colback=SoftGray,
+    colframe=DaedalusBlue,
+    title={Complete Original Source Paper --- Unmodified Embedded Copy},
+    sharp corners,
+    boxrule=0.8pt
+]
+The following pages embed the complete original source PDF, unmodified and in
+its original order. This archival copy is separate from the link-enabled source
+page above. The link-enabled page is used for precise navigation between
+computed figures and paper regions; this section preserves the original paper
+as a complete appendix record.
+
+\medskip
+\textbf{Navigation:}
+\hyperlink{fig:index}{Return to figure index}
+\quad$\vert$\quad
+\hyperlink{csv:sources}{Return to CSV Sources registry}
+\quad$\vert$\quad
+\hyperlink{paper:source-top}{Return to link-enabled source page}.
+\end{tcolorbox}
+
+\includepdf[
+    pages=-,
+    pagecommand={}
+]{\SourcePDF}
+
+\end{document}

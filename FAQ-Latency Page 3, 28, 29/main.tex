@@ -1,0 +1,1551 @@
+% ============================================================
+% FAQ-Latency Page 3, 28, 29 Computational Figure Report
+% Complete replacement for main.tex
+%
+% Purpose:
+%   1. Render every generated PNG artifact listed in the folder.
+%   2. Make every figure itself clickable.
+%   3. Jump from each figure directly to the table-local anchor on the
+%      embedded source-paper page, maintaining causal linkage.
+%   4. Render the corresponding CSV directly under every plot as a
+%      formatted TeXShop / LaTeX table.
+%   5. Overlay clickable LaTeX link panels on/near the table regions
+%      of the embedded PDF pages.
+%   6. Provide both general back buttons and exact graph-return buttons
+%      on the embedded paper pages to preserve state navigation.
+%   7. Provide a CSV Sources section linking every CSV to every rendered
+%      artifact derived from it, treating data as an irreducible source of truth.
+%   8. Provide verbose, paper-grounded descriptions for every plot.
+%   9. Embed the complete original source paper at the end of the appendix.
+% ============================================================
+
+\documentclass[11pt]{report}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage[table]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{pdfpages}
+\usepackage{tikz}
+\usepackage{hyperref}
+\usepackage{adjustbox}
+\usepackage{makecell}
+\usepackage{pgfplotstable}
+\usepackage{pgfplots}
+\usepackage{etoolbox}
+
+\pgfplotsset{compat=1.18}
+
+% This establishes the visual harnessing for the interconnected navigation system.
+% We can look at any navigational boundary as a message pass, treating the entire
+% document structure as an overarching control layer where endpoints pass state seamlessly.
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!55!black,
+    citecolor=blue!55!black,
+    urlcolor=blue!55!black,
+    filecolor=blue!55!black,
+    hypertexnames=false
+}
+
+\graphicspath{
+    {plots/}
+    {computational_artifacts/}
+}
+
+% ============================================================
+% Colors
+% ============================================================
+
+\definecolor{daeBlue}{HTML}{1F4E79}
+\definecolor{daeGold}{HTML}{B8860B}
+\definecolor{daeRed}{HTML}{8B1E1E}
+\definecolor{daeGreen}{HTML}{2E6B3F}
+\definecolor{daeGray}{HTML}{F3F4F6}
+\definecolor{daeBorder}{HTML}{B8C2CC}
+\definecolor{daeSoftBlue}{HTML}{EAF2F8}
+\definecolor{daeSoftGold}{HTML}{FFF8E1}
+\definecolor{daeSoftGreen}{HTML}{EAF7EA}
+\definecolor{daeSoftRed}{HTML}{FDEDEC}
+\definecolor{daeTableHead}{HTML}{D9EAF7}
+\definecolor{daeTableRow}{HTML}{F7FAFC}
+
+% ============================================================
+% Boxes
+% ============================================================
+
+\newtcolorbox{artifactbox}[1]{
+    enhanced,
+    colback=daeGray,
+    colframe=daeBlue,
+    title=#1,
+    fonttitle=\bfseries,
+    boxrule=0.8pt,
+    arc=2mm,
+    left=2mm,
+    right=2mm,
+    top=1mm,
+    bottom=1mm
+}
+
+\newtcolorbox{sourcebox}[1]{
+    enhanced,
+    colback=white,
+    colframe=daeGold,
+    title=#1,
+    fonttitle=\bfseries,
+    boxrule=0.8pt,
+    arc=2mm,
+    left=2mm,
+    right=2mm,
+    top=1mm,
+    bottom=1mm
+}
+
+\newtcolorbox{analysisbox}[1]{
+    enhanced,
+    colback=white,
+    colframe=daeGreen,
+    title=#1,
+    fonttitle=\bfseries,
+    boxrule=0.8pt,
+    arc=2mm,
+    left=2mm,
+    right=2mm,
+    top=1mm,
+    bottom=1mm
+}
+
+\newtcolorbox{csvbox}[1]{
+    enhanced,
+    colback=white,
+    colframe=daeRed,
+    title=#1,
+    fonttitle=\bfseries,
+    boxrule=0.8pt,
+    arc=2mm,
+    left=1.5mm,
+    right=1.5mm,
+    top=1mm,
+    bottom=1mm
+}
+
+% ============================================================
+% Safe file links and internal links
+% ============================================================
+
+\newcommand{\csvlink}[1]{\href{run:#1}{\texttt{#1}}}
+\newcommand{\artifactlink}[1]{\href{run:#1}{\texttt{#1}}}
+
+\newcommand{\sourcetable}[2]{\hyperlink{paper:#1}{#2}}
+\newcommand{\returntofig}[2]{\hyperlink{fig:#1}{#2}}
+\newcommand{\jumptofig}[2]{\hyperlink{fig:#1}{#2}}
+\newcommand{\jumptotable}[2]{\hyperlink{paper:#1}{#2}}
+
+% ============================================================
+% Navigation anchors
+% ============================================================
+
+\newcommand{\anchorfig}[1]{\hypertarget{fig:#1}{}}
+\newcommand{\anchortable}[1]{\hypertarget{paper:#1}{}}
+
+% ============================================================
+% pgfplotstable base style
+% ============================================================
+
+\pgfplotstableset{
+    every head row/.style={
+        before row=\toprule,
+        after row=\midrule
+    },
+    every last row/.style={
+        after row=\bottomrule
+    },
+    every even row/.style={
+        before row={\rowcolor{daeTableRow}}
+    },
+    string type
+}
+
+% ============================================================
+% Formatted CSV table renderers
+% ============================================================
+% These renderers embody the philosophy that visual artifacts must be rigorously
+% grounded in their numerical state-history. A plot without its underlying
+% computational representation is merely an illustration, lacking epistemic certainty.
+% Once you've got a workload running and can see how it behaves, you are interested
+% in the raw graph data. By embedding the CSV directly, we treat the data as
+% the irreducible source of truth.
+
+% This macro renders the Cellular Fabric latency numbers, proving mathematically
+% how communication cost maps directly onto computational structure without the
+% bloat of flat Clos abstractions. We start in the high-level analysis and map
+% down to the physical bit limits on the wire.
+\newcommand{\RenderCellularFabricCsv}[1]{%
+\begin{csvbox}{Formatted CSV Table Rendered Under Plot: \texttt{#1}}
+\begin{adjustbox}{max width=\textwidth}
+\scriptsize
+\pgfplotstabletypeset[
+    col sep=comma,
+    string type,
+    columns={
+        servers_per_rack_n,
+        racks_per_row_m,
+        total_servers_n_times_m,
+        functional_links,
+        minimum_hops_cable_length_m,
+        average_hops_loglogn_cable_length_m,
+        maximum_hops_logn_cable_length_m,
+        minimum_hops_transit,
+        average_hops_transit_loglogn,
+        maximum_hops_transit_logn,
+        minimum_latency_ns_switches_plus_cables,
+        average_latency_ns_switches_plus_cables,
+        maximum_latency_ns_switches_plus_cables
+    },
+    columns/servers_per_rack_n/.style={column name=\makecell{Servers\\per rack\\$n$}, column type=r},
+    columns/racks_per_row_m/.style={column name=\makecell{Racks\\per row\\$m$}, column type=r},
+    columns/total_servers_n_times_m/.style={column name=\makecell{Total\\servers\\$n m$}, column type=r},
+    columns/functional_links/.style={column name=\makecell{Functional\\links}, column type=r},
+    columns/minimum_hops_cable_length_m/.style={column name=\makecell{Min cable\\length\\m}, column type=r},
+    columns/average_hops_loglogn_cable_length_m/.style={column name=\makecell{Avg cable\\length\\m}, column type=r},
+    columns/maximum_hops_logn_cable_length_m/.style={column name=\makecell{Max cable\\length\\m}, column type=r},
+    columns/minimum_hops_transit/.style={column name=\makecell{Min\\transit\\hops}, column type=r},
+    columns/average_hops_transit_loglogn/.style={column name=\makecell{Avg\\transit\\hops}, column type=r},
+    columns/maximum_hops_transit_logn/.style={column name=\makecell{Max\\transit\\hops}, column type=r},
+    columns/minimum_latency_ns_switches_plus_cables/.style={column name=\makecell{Min latency\\ns}, column type=r},
+    columns/average_latency_ns_switches_plus_cables/.style={column name=\makecell{Avg latency\\ns}, column type=r},
+    columns/maximum_latency_ns_switches_plus_cables/.style={column name=\makecell{Max latency\\ns}, column type=r}
+]{#1}
+\end{adjustbox}
+
+\medskip
+\small
+This table is the exact CSV source rendered as a TeX table. It is intentionally
+placed under the plot so the reader can audit the plotted curves against the
+irreducible numerical record without leaving the page.
+\end{csvbox}
+}
+
+% The channel entirely defines what the needs are for error detection and error correction.
+% At layer 1, the medium is defined—fiber or copper. This macro forces the physical
+% laws of propagation into the causal model, preventing hallucinatory abstractions
+% from ignoring the constraints of the physical medium.
+\newcommand{\RenderCablePropagationCsv}[1]{%
+\begin{csvbox}{Formatted CSV Table Rendered Under Plot: \texttt{#1}}
+\begin{adjustbox}{max width=\textwidth}
+\scriptsize
+\pgfplotstabletypeset[
+    col sep=comma,
+    string type,
+    columns={
+        section,
+        item,
+        parameter,
+        requires_sfp,
+        length_m,
+        free_space_value,
+        copper_value,
+        fiber_value,
+        unit_or_note
+    },
+    columns/section/.style={column name=Section, column type=l},
+    columns/item/.style={column name=Item, column type=l},
+    columns/parameter/.style={column name=Parameter, column type=l},
+    columns/requires_sfp/.style={column name=\makecell{Requires\\SFP}, column type=c},
+    columns/length_m/.style={column name=\makecell{Length\\m}, column type=r},
+    columns/free_space_value/.style={column name=\makecell{Free\\space}, column type=r},
+    columns/copper_value/.style={column name=Copper, column type=r},
+    columns/fiber_value/.style={column name=Fiber, column type=r},
+    columns/unit_or_note/.style={column name=Unit, column type=l}
+]{#1}
+\end{adjustbox}
+
+\medskip
+\small
+This table preserves the propagation-delay constants and link classes used to
+generate the corresponding plot. The rendered table makes explicit that the
+plot is not merely conceptual: it is a direct visualization of the physical
+causal limits inherent in the paper's cable-delay assumptions.
+\end{csvbox}
+}
+
+% We must strip as much as we can out of packets and tune them for a particular job.
+% Indiscriminate packet spraying is a profligate use of network bandwidth and energy.
+% This macro renders the structural cost of every Ethernet frame, exposing the sheer
+% volume of framing machinery demanded by oblivious legacy routing.
+\newcommand{\RenderEthernetFrameCsv}[1]{%
+\begin{csvbox}{Formatted CSV Table Rendered Under Plot: \texttt{#1}}
+\begin{adjustbox}{max width=\textwidth}
+\small
+\pgfplotstabletypeset[
+    col sep=comma,
+    string type,
+    columns={field,bytes,bits,percent_of_total},
+    columns/field/.style={column name=Field, column type=l},
+    columns/bytes/.style={column name=Bytes, column type=r},
+    columns/bits/.style={column name=Bits, column type=r},
+    columns/percent_of_total/.style={column name=\makecell{Percent\\of total}, column type=r}
+]{#1}
+\end{adjustbox}
+
+\medskip
+\small
+This table renders the Ethernet frame decomposition that underlies the frame
+composition figures. The overhead row is retained so the reader can see the
+paper's claim that small packets carry a large, inescapable non-payload burden
+that inflates the causal state surface.
+\end{csvbox}
+}
+
+% A transaction mapped logically as a payload unavoidably balloons into a much
+% larger on-wire footprint. This macro binds the serialization data into visibility,
+% demonstrating that raw speed increases completely fail to solve the underlying
+% state-coordination problem if the packet architecture is fundamentally inefficient.
+\newcommand{\RenderPacketTransmissionCsv}[1]{%
+\begin{csvbox}{Formatted CSV Table Rendered Under Plot: \texttt{#1}}
+\begin{adjustbox}{max width=\textwidth}
+\scriptsize
+\pgfplotstabletypeset[
+    col sep=comma,
+    string type,
+    columns={
+        total_overhead_bytes,
+        packet_size_bytes,
+        total_bytes,
+        total_bits,
+        bits_after_encoding,
+        encoding_factor,
+        time_on_wire_25_gbps_ns,
+        time_on_wire_50_gbps_ns,
+        time_on_wire_100_gbps_ns,
+        time_on_wire_200_gbps_ns,
+        time_on_wire_400_gbps_ns
+    },
+    columns/total_overhead_bytes/.style={column name=\makecell{Overhead\\bytes}, column type=r},
+    columns/packet_size_bytes/.style={column name=\makecell{Packet\\bytes}, column type=r},
+    columns/total_bytes/.style={column name=\makecell{Total\\bytes}, column type=r},
+    columns/total_bits/.style={column name=\makecell{Total\\bits}, column type=r},
+    columns/bits_after_encoding/.style={column name=\makecell{Bits after\\encoding}, column type=r},
+    columns/encoding_factor/.style={column name=\makecell{Encoding\\factor}, column type=r},
+    columns/time_on_wire_25_gbps_ns/.style={column name=\makecell{25G\\ns}, column type=r},
+    columns/time_on_wire_50_gbps_ns/.style={column name=\makecell{50G\\ns}, column type=r},
+    columns/time_on_wire_100_gbps_ns/.style={column name=\makecell{100G\\ns}, column type=r},
+    columns/time_on_wire_200_gbps_ns/.style={column name=\makecell{200G\\ns}, column type=r},
+    columns/time_on_wire_400_gbps_ns/.style={column name=\makecell{400G\\ns}, column type=r}
+]{#1}
+\end{adjustbox}
+
+\medskip
+\small
+This table is the complete packet-transmission CSV rendered as a TeX table.
+It exposes the transformation from payload size to total bytes, total bits,
+encoded bits, and final nanosecond-scale time on wire at each link speed,
+representing the absolute lower bound of time required to compute over a wire.
+\end{csvbox}
+}
+
+\newcommand{\RenderCsvByType}[2]{%
+\ifstrequal{#1}{cellular}{\RenderCellularFabricCsv{#2}}{}%
+\ifstrequal{#1}{propagation}{\RenderCablePropagationCsv{#2}}{}%
+\ifstrequal{#1}{ethernet}{\RenderEthernetFrameCsv{#2}}{}%
+\ifstrequal{#1}{transmission}{\RenderPacketTransmissionCsv{#2}}{}%
+}
+
+% ============================================================
+% Figure macro
+% ============================================================
+% The computational figure report binds the analytical claim directly to
+% the empirical artifact, eliminating the epistemic uncertainty of disconnected diagrams.
+% Much like back-to-back Shannon channels returning exact representations of what
+% was sent to ensure causal symmetry, this macro anchors every visual output to
+% its deterministic numerical input.
+
+\newcommand{\renderartifact}[9]{%
+% #1 = figure target id
+% #2 = image path
+% #3 = caption title
+% #4 = csv path
+% #5 = exact source table target, e.g. p03-cellular-table
+% #6 = source paper prose location
+% #7 = short caption
+% #8 = expanded analysis
+% #9 = csv table type: cellular | propagation | ethernet | transmission
+\clearpage
+\anchorfig{#1}
+\section{#3}
+
+\begin{artifactbox}{Artifact Provenance, CSV Source, and Exact Paper Table Link}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{0.24\textwidth}X}
+Rendered artifact & \artifactlink{#2} \\
+Corresponding CSV & \csvlink{#4} \\
+Exact source table & \sourcetable{#5}{#6} \\
+Figure-to-table behavior & Click the rendered figure below to jump directly to the overlaid table-local anchor in the embedded paper. \\
+Table-to-figure behavior & The embedded paper table contains exact return buttons that jump back to this figure and to the other figures derived from the same table, ensuring a closed navigational loop. \\
+CSV rendering behavior & The corresponding CSV is rendered immediately under the plot as a formatted TeX table. \\
+\end{tabularx}
+\end{artifactbox}
+
+\begin{figure}[H]
+    \centering
+    \hyperlink{paper:#5}{%
+        \includegraphics[width=0.96\textwidth]{#2}%
+    }
+    \caption{#7}
+\end{figure}
+
+\RenderCsvByType{#9}{#4}
+
+\begin{analysisbox}{Expanded Description}
+#8
+\end{analysisbox}
+
+\FloatBarrier
+}
+
+% ============================================================
+% Document metadata
+% ============================================================
+
+\title{\textbf{Computational Figure Report on FAQ: Latency}\\
+\large Pages 3, 28, and 29: Cellular Fabric Latency, Propagation Delay, Ethernet Frame Overhead, and Packet Time-on-Wire}
+\author{Dean Gladish}
+\date{May 2026}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+
+\chapter{Purpose and Navigation Model}
+\hypertarget{chapter:navigation-model}{}
+
+This report reconstructs the computational artifacts generated from selected
+tables in \textit{FAQ: Latency}. The source pages are not merely reproduced as
+static evidence. Instead, each computational figure is connected to four
+audit layers designed to eliminate ambiguity in the data's provenance:
+
+\begin{enumerate}[leftmargin=2em]
+    \item the rendered image artifact,
+    \item the CSV spreadsheet from which the artifact was produced,
+    \item the formatted TeX rendering of that CSV placed directly under the plot,
+    \item the exact source-paper table from which the CSV was extracted.
+\end{enumerate}
+
+This establishes a rigorous, computationally irreducible evidentiary chain:
+\[
+\text{paper table}
+\rightarrow
+\text{CSV record}
+\rightarrow
+\text{formatted TeX table}
+\rightarrow
+\text{computational figure}
+\rightarrow
+\text{paper table}.
+\]
+
+Every rendered figure is clickable. It jumps to a table-local target overlaid
+on the embedded PDF page. Every embedded table region includes both general
+navigation back to the report and exact graph-return buttons. Every plotted
+image is accompanied by its source CSV as a formatted TeXShop-compatible
+table, so the reader can compare the visual claim against the fundamental
+numerical record without opening an external spreadsheet.
+
+\chapter{Page 3: Cellular Fabric Latency and Scaling}
+
+The figures in this chapter correspond to the source table on page 3 of the
+paper. That page gives the Cellular Fabric latency analysis for a 20-rack row,
+scaling from 40 cells to 840 cells. The table tracks server count, functional
+links, cable lengths, transit hops, and minimum/average/maximum latency. The
+central paper claim is that an 800+ cell Transaction Fabrix can remain below
+approximately one microsecond in the worst transit case under the stated
+100 ns per-cell assumption, bypassing the inherent delays of deep packet switching.
+
+\renderartifact
+{page-3-plots-transit-hops}
+{plots/page_3_transit_hops.png}
+{Plots Copy: Page 3 Transit Hops}
+{faq_latency_page_3_cellular_fabric_latency.csv}
+{p03-cellular-table}
+{FAQ-Latency.pdf, page 3: Cellular Fabric Latency table}
+{Transit-hop growth derived from the page 3 Cellular Fabric latency table.}
+{
+This figure isolates the hop-count component of the page 3 latency model.
+The rendered CSV table underneath the plot exposes the exact numerical fields:
+\texttt{minimum\_hops\_transit},
+\texttt{average\_hops\_transit\_loglogn}, and
+\texttt{maximum\_hops\_transit\_logn}. These fields encode the paper's
+distinction between minimum locality, average Kleinberg-style reachability,
+and worst-case logarithmic reachability.
+
+The important structural result is that the minimum transit-hop count remains
+fixed at one while the average and maximum cases grow slowly. This is the
+core Transaction Fabrix argument against a flat Clos abstraction: the topology
+does not need to pretend that all endpoints are equally distant. Instead, it
+exploits graph locality and sparse long-range reachability, treating the
+network as a direct reflection of a computational causal graph. In this architecture,
+communication cost is not treated as an undifferentiated bandwidth pool. It is a
+state-dependent path relation whose cost depends on where the interacting
+computational entities are located in the fabric.
+
+The critical contrast with bandwidth-multiplexed Clos thinking is that a Clos
+network spends links on transit packets that do not advance the application
+state directly. Here, the transit-hop profile is bounded by the graph
+structure itself. The fewer artificial transit stages imposed on a transaction, the
+less epistemic uncertainty is injected into the system by delay, queueing, and
+retry behavior. Every transit stage is a vector where state machines must pass their
+states back and forth, risking catastrophic de-synchronization. The plot therefore
+visualizes not only path length, but the number of causality-breaking arbitration
+stages that a transaction must survive before its state can become conclusively
+known at the receiver.
+}
+{cellular}
+
+\renderartifact
+{page-3-plots-cable-length}
+{plots/page_3_cable_length.png}
+{Plots Copy: Page 3 Cable Length}
+{faq_latency_page_3_cellular_fabric_latency.csv}
+{p03-cellular-table}
+{FAQ-Latency.pdf, page 3: Cellular Fabric Latency table}
+{Cable-length growth derived from the page 3 Cellular Fabric latency table.}
+{
+This figure renders the cable-length fields from the page 3 CSV:
+\texttt{minimum\_hops\_cable\_length\_m},
+\texttt{average\_hops\_loglogn\_cable\_length\_m}, and
+\texttt{maximum\_hops\_logn\_cable\_length\_m}. The formatted CSV table under
+the plot lets the reader verify that the minimum case remains fixed while the
+average and maximum cable-length cases grow gradually as rack density
+increases.
+
+The figure matters because latency is not an abstract software parameter;
+it is physically constrained. Propagation delay is imposed by real media.
+A topology that forces traffic through longer cables and centralized switching
+layers spends time merely transporting bits through space, introducing
+irreducible computational delays. By contrast, the Transaction Fabrix argument
+depends on preserving true locality: adjacent or near-adjacent functional entities
+communicate through short paths, while long-range reachability is used only
+when structurally necessary for the transaction's causal requirements.
+
+The analytical reading is that the cable-length curve is a proxy for the cost
+of maintaining transactional adjacency. Short physical paths preserve temporal
+intimacy and causal precision. Long, switch-mediated paths dilute it. The longer
+the path, the wider the temporal interval in which the sender and receiver are
+forced into an out-of-sync state. Once physical distance becomes a shared multiplexed
+resource, packet order, delivery time, and recovery semantics are forced upward into
+higher protocol layers, adding complexity harnesses that could otherwise be avoided.
+}
+{cellular}
+
+\renderartifact
+{page-3-plots-cellular-fabric-latency}
+{plots/page_3_cellular_fabric_latency.png}
+{Plots Copy: Page 3 Cellular Fabric Latency}
+{faq_latency_page_3_cellular_fabric_latency.csv}
+{p03-cellular-table}
+{FAQ-Latency.pdf, page 3: Cellular Fabric Latency table}
+{Minimum, average, and maximum latency derived from the page 3 Cellular Fabric latency table.}
+{
+This figure renders the primary latency claim of page 3. The plotted fields
+are
+\texttt{minimum\_latency\_ns\_switches\_plus\_cables},
+\texttt{average\_latency\_ns\_switches\_plus\_cables}, and
+\texttt{maximum\_latency\_ns\_switches\_plus\_cables}. The formatted CSV table
+under the plot makes the latency envelope auditable row by row.
+
+The minimum case remains at 124.8 ns across the full scale range. The average
+case stabilizes around the low hundreds of nanoseconds after the small-size
+edge case. The maximum case approaches but remains below approximately
+1 microsecond for the 800+ cell range represented in the table. This is the
+computational form of the paper's claim that a dense Transaction Fabrix can
+scale without inheriting the deeply buffered hop structure of a flat Clos network.
+
+The key fact is not only that the latency numbers are smaller. The deeper
+claim is that the topology actively avoids unnecessary transit arbitration. Every
+additional shared switching stage becomes a place where packets can be
+delayed, reordered, dropped, or forced into queueing disciplines—creating
+ruptures in the causal progression of the system. The Transaction Fabrix instead
+attempts to keep the physical functional path mapped directly over the logical
+computational graph. By taking a code's call graph and looking at how it runs
+during runtime, we treat routine calls as pass-by-value message passing across
+this carefully bounded fabric.
+}
+{cellular}
+
+\renderartifact
+{page-3-computational-transit-hops}
+{computational_artifacts/page_3_transit_hops.png}
+{Computational Artifact: Page 3 Transit Hops}
+{faq_latency_page_3_cellular_fabric_latency.csv}
+{p03-cellular-table}
+{FAQ-Latency.pdf, page 3: Cellular Fabric Latency table}
+{Transit-hop dynamics generated into the computational artifacts folder.}
+{
+This artifact is a second rendered version of the transit-hop analysis. It
+uses the same CSV source as the prior transit-hop plot, but it belongs to the
+\texttt{computational\_artifacts} output namespace. The formatted CSV beneath
+the plot verifies that both renderings are derived from the same numerical
+record rather than from independent, untracked assumptions.
+
+The analytical burden of this figure is to show that hop count grows
+sublinearly under the stated topological assumptions. The average case is modeled
+by the paper using a LogLog-style relation, while the maximum case is modeled by a
+Log-style relation. Those assumptions are not incidental formatting choices;
+they form the symbolic backbone of the argument that sparse long-range
+connections can dramatically alter the effective diameter of the communication graph.
+
+In classical Clos reasoning, hops are often accepted as neutral transit
+events. In this interpretation they are highly destructive. Every hop is a temporal
+and epistemic boundary. It adds another vector where a transaction may lose
+common state and require later programmatic reconciliation. Reducing hop count is
+therefore not merely a performance optimization; it is a reduction in the physical
+number of places where exactly-once semantics can be destroyed by the unpredictability
+of forward-only packet handling.
+}
+{cellular}
+
+\renderartifact
+{page-3-computational-cable-length}
+{computational_artifacts/page_3_cable_length.png}
+{Computational Artifact: Page 3 Cable Length}
+{faq_latency_page_3_cellular_fabric_latency.csv}
+{p03-cellular-table}
+{FAQ-Latency.pdf, page 3: Cellular Fabric Latency table}
+{Cable-length dynamics generated into the computational artifacts folder.}
+{
+This artifact converts the page 3 table's cable-length fields into a
+continuous visual model. The CSV rendered directly underneath the plot makes
+visible the exact values from which the minimum, average, and maximum curves
+are drawn.
+
+The central observation is that the minimum cable length remains constant
+because the minimum functional case is strictly local. This is the topology doing
+real semantic work. The physical network is no longer a uniform transit substrate;
+it is organized so that the common causal case is physically adjacent or nearly adjacent.
+The average and maximum cable-length curves then represent the physical cost of preserving
+reachability beyond that local core.
+
+This is significant because propagation delay cannot be optimized away by
+software. One can attempt to hide it with complex harnesses of buffering, pipelining,
+and parallelism, but those devices dramatically increase the amount of uncommitted
+state that must later be reconciled. The philosophy represented here rejects that pattern:
+rather than compensating for lost temporal structure after the fact with software retries,
+it seeks to structurally preserve the transactional relation at the path level.
+}
+{cellular}
+
+\renderartifact
+{page-3-computational-functional-links}
+{computational_artifacts/page_3_functional_links.png}
+{Computational Artifact: Page 3 Functional Links}
+{faq_latency_page_3_cellular_fabric_latency.csv}
+{p03-cellular-table}
+{FAQ-Latency.pdf, page 3: Cellular Fabric Latency table}
+{Functional-link scaling generated from the page 3 Cellular Fabric latency table.}
+{
+This figure renders the \texttt{functional\_links} column of the page 3 CSV.
+The formatted table beneath the graph shows the link count in the same rows
+as the corresponding server count, cable lengths, hop counts, and latency
+bounds. That adjacency is critical: the functional-link count is not an
+isolated capacity metric, but an integrated part of the same topological
+argument as the latency envelope.
+
+Functional links matter because they carry application-relevant traffic, whereas
+transit links in a conventional Clos fabric often carry packets whose only role
+is to traverse the arbitrary tiers of the hierarchy. If added links
+merely enlarge the transit hierarchy, the system may increase raw aggregate
+bandwidth while simultaneously destroying the latency and state-recovery properties
+of interactive traffic.
+
+Functional links are inherently different: they increase the fabric's ability to map
+the network's physical communication structure directly onto the application's
+computation structure. Functional-link density operates as a necessary precondition for
+transaction multiplexing. Instead of indiscriminate packet spraying, which is a profligate
+use of network bandwidth and energy, a transaction should seamlessly consume the local
+coordination capacity of a highly specific relation. We use intelligent scouting protocols
+that randomly explore out to one or two hops to discover precise resources rather than
+flooding the graph.
+}
+{cellular}
+
+\renderartifact
+{page-3-computational-cellular-fabric-latency}
+{computational_artifacts/page_3_cellular_fabric_latency.png}
+{Computational Artifact: Page 3 Cellular Fabric Latency}
+{faq_latency_page_3_cellular_fabric_latency.csv}
+{p03-cellular-table}
+{FAQ-Latency.pdf, page 3: Cellular Fabric Latency table}
+{Latency-bound rendering generated into the computational artifacts folder.}
+{
+This computational artifact is the direct latency-bound visualization for the
+page 3 Cellular Fabric table. The formatted CSV table under the plot makes
+the latency-bound claim completely inspectable against the source data. The minimum,
+average, and maximum latency curves are all derived from the exact same CSV, so the
+plot preserves the table's internal comparative logic.
+
+The most important feature is that the maximum latency curve remains within a tight,
+sub-microsecond envelope for the modeled 800+ cell range. That is the
+computational manifestation of the paper's statement that a 9-cell maximum-diameter
+transit path plus cable delay remains under approximately 1 microsecond under
+the given structural assumptions.
+
+The formal critique here is that conventional networks routinely treat latency
+variance as an unavoidable, irreducible externality of packet switching. This figure
+instead firmly presents latency as a controllable architectural design variable. When
+the fabric is explicitly constructed around locality, cell adjacency, and precise
+graph reachability, the latency distribution is not merely a passive observation made
+after deployment; it is directly authored by the topology itself.
+}
+{cellular}
+
+\chapter{Page 28: Cable Propagation Delay}
+
+The figures in this chapter correspond to the page 28 cable-propagation table.
+That table cleanly separates constants, Clos physical links, and Cellular Fabric links.
+It compares copper and fiber propagation delay for different physical lengths.
+The paper uses this material to ground the latency argument in the finite,
+unforgiving speed of signal propagation through real media.
+
+\renderartifact
+{page-28-plots-cable-propagation-delay}
+{plots/page_28_cable_propagation_delay.png}
+{Plots Copy: Page 28 Cable Propagation Delay}
+{faq_latency_page_28_cable_propagation_delay.csv}
+{p28-cable-table}
+{FAQ-Latency.pdf, page 28: cable propagation delay table}
+{Propagation delay by link type derived from the page 28 cable-propagation CSV.}
+{
+This figure explicitly compares propagation delay across the link classes extracted from
+page 28. The corresponding CSV, rendered directly under the plot, accurately records
+Clos physical links through the ToR, ToR-to-Leaf, Leaf-to-Spine, and
+Spine-to-Gateway paths, directly alongside Cellular Fabric adjacent-computer,
+adjacent-rack, and Kleinberg-link cases.
+
+The reason this figure belongs in the report is that it makes the physical
+cost of a topology unavoidable. At layer 1, the medium is fully defined, and the channel
+itself defines what the precise needs are for error detection and error correction. A
+0.1 meter adjacent-computer connection is not in the same latency universe as a 30 meter
+or 50 meter Clos transit link. Even before switch latency, buffering, serialization delay,
+or queueing algorithms are considered, the physical path length itself has already imposed
+a restrictive temporal structure.
+
+From a foundational perspective, this is where the argument transitions from logical
+preference to grounding in physics. A forward-only bandwidth-multiplexed network
+must fundamentally spend time crossing centralized transit paths, introducing massive
+epistemic uncertainty. A transaction fabric can instead arrange the common case as
+a short, highly predictable bilateral relation. This is not merely an achievement of
+lower latency; it forms a much smaller causal surface over which the application's
+state must remain coherent.
+}
+{propagation}
+
+\renderartifact
+{page-28-computational-delay-vs-length}
+{computational_artifacts/page_28_delay_vs_length.png}
+{Computational Artifact: Page 28 Delay vs. Length}
+{faq_latency_page_28_cable_propagation_delay.csv}
+{p28-cable-table}
+{FAQ-Latency.pdf, page 28: cable propagation delay table}
+{Propagation delay plotted as a function of cable length.}
+{
+This artifact renders the physical law beneath the page 28 table: signal propagation
+delay predictably grows with cable length and depends precisely on the medium. The CSV
+rendered under the plot exposes the actual length and delay values used to generate
+the curve. This prevents the visualization from becoming an impressionistic or
+hallucinatory diagram; it remains tightly anchored to the source table's reality.
+
+The plotted copper and fiber values expose the unyielding fact that topology is not an
+abstract logical graph independent of physics. Edges have actual physical lengths, and
+lengths impose hard delays. The value of this figure is that it prevents the analysis
+from collapsing into a purely logical, spaceless graph argument. A graph populated with
+long edges exhibits radically different temporal behavior than a graph with short, local edges.
+
+The Transaction Fabrix claim heavily depends on this difference: adjacent servers
+connected by short copper links inherently bypass the propagation delay of traffic
+routed through remote Clos tiers. The figure essentially graphs the irreducible cost of
+causal separation.
+}
+{propagation}
+
+\renderartifact
+{page-28-computational-delay-by-link}
+{computational_artifacts/page_28_cable_propagation_delay_by_link.png}
+{Computational Artifact: Page 28 Cable Propagation Delay by Link}
+{faq_latency_page_28_cable_propagation_delay.csv}
+{p28-cable-table}
+{FAQ-Latency.pdf, page 28: cable propagation delay table}
+{Grouped copper/fiber propagation-delay comparison by link topology.}
+{
+This grouped bar artifact compares copper and fiber propagation delay for
+each explicit link topology in the page 28 CSV. The formatted table beneath the plot
+shows exactly which rows are classified as legacy Clos links and which are classified
+as Cellular Fabric links. That stark distinction forms the analytical basis for the
+plotted comparison.
+
+The figure makes plainly visible the severe latency penalty paid when communication is
+forced out of the local cell relation and into longer, structurally unaware Clos-style
+transit paths. The important point is not that copper is universally superior to
+fiber, or that one medium alone singlehandedly determines the architecture. The important
+point is that physical distance and logical topology are entirely inseparable.
+
+A short local link in a Cellular Fabric structurally changes the latency envelope well before
+any software protocol harnessing is even considered. This figure therefore supports the
+report's broader operational claim: bandwidth alone is a profoundly flawed abstraction for
+highly interactive, causally rigorous distributed systems. A link can theoretically possess
+more bandwidth while still imposing far worse transactional latency if it blindly forces
+traffic through longer paths or unpredictable shared arbitration bottlenecks.
+}
+{propagation}
+
+\chapter{Page 29: Ethernet Frame Format and Packet Transmission Time}
+
+The figures in this chapter correspond to the page 29 Ethernet-frame and
+packet-transmission tables. The first CSV decomposes the Ethernet frame structure
+into discrete fields, byte counts, bit counts, and their percentage of total frame cost.
+The second CSV computes the raw time on wire across various packet sizes and link speeds.
+
+\renderartifact
+{page-29-plots-ethernet-frame-bytes}
+{plots/page_29_ethernet_frame_bytes.png}
+{Plots Copy: Page 29 Ethernet Frame Bytes}
+{faq_latency_page_29_ethernet_frame_format.csv}
+{p29-frame-table}
+{FAQ-Latency.pdf, page 29: Ethernet frame format table}
+{Ethernet frame byte composition derived from the page 29 frame-format CSV.}
+{
+This figure renders the exact byte-level structure of the Ethernet frame described
+by the page 29 CSV. The formatted table beneath the plot includes the preamble,
+start-of-frame delimiter, destination, source, tag, EtherType/Length, payload,
+CRC, inter-frame gap, total, and overhead. The plot clearly visualizes these rows; the
+table ensures the exact byte, bit, and percentage values remain plainly visible and auditable.
+
+The payload is the largest single component, but the structural overhead fields are far from
+negligible, particularly for small control packets. The profound significance of this figure is
+that it illustrates exactly why packet-level overhead is destructive for latency-sensitive
+transactions. We want to strip as much as we can out of packets and tune them for the specific
+hardware and application context. A small transaction never pays only for its semantic payload.
+It is forced to pay for the heavy framing machinery required by the underlying, oblivious link.
+
+In the CSV, a tiny 46-byte payload sits trapped inside an 88-byte total on-wire structure,
+with the listed overhead reaching 40 bytes, or an astonishing 45.5 percent. This exposes
+a massive hidden cost of conventional packetization. When the network merely multiplexes
+bandwidth rather than preserving transactional state, every small interaction must repeatedly
+reconstruct its context through headers, gaps, and checksums—introducing irreducible overhead
+just to interact across a causally disconnected medium. In the context of back-to-back Shannon
+channels, where we leverage mathematical tricks to return exact representations to the sender,
+this framing bloat severely compromises our ability to cleanly execute rewriting rules on the wire.
+}
+{ethernet}
+
+\renderartifact
+{page-29-plots-packet-time-on-wire}
+{plots/page_29_packet_time_on_wire_line.png}
+{Plots Copy: Page 29 Packet Time on Wire}
+{faq_latency_page_29_packet_transmission_times.csv}
+{p29-transmission-table}
+{FAQ-Latency.pdf, page 29: packet transmission-time table}
+{Packet time-on-wire across link speeds derived from the page 29 packet-transmission CSV.}
+{
+This figure plots physical packet size against absolute time on wire for 25, 50, 100, 200, and
+400 Gbit/s links. The corresponding CSV table beneath the plot meticulously details total
+overhead bytes, packet size, total bytes, total bits, encoded bits, the
+encoding factor, and finally computed time-on-wire values. This table is essential
+because it exposes exactly how a nominal logical packet size translates into an actual
+physical on-wire temporal event.
+
+The plot demonstrates a critical structural asymmetry. Increasing link speed predictably reduces
+serialization time, but it cannot remove propagation delay, switch queueing delay,
+or the severe epistemic uncertainty introduced by unmanaged shared contention. For small
+packets, frame overhead and fixed legacy protocol costs remain proportionally massive.
+For larger bulk packets, the time-on-wire differences become more visible, but raw speed
+increases still completely fail to solve the underlying state-coordination problem.
+
+The architectural critique here is that merely buying faster links is a wholly incomplete
+answer to building latency-sensitive distributed systems. They improve the rate at which
+isolated bits cross a specific link, but they do absolutely nothing to create transactional
+closure. True exactly-once semantics, rigid causal agreement, and bounded completion require
+a fundamentally stronger topological structure that directly couples the runtime call graph
+to the physical network, treating remote invocation not as generalized routing, but as precise,
+pass-by-value message exchanges.
+}
+{transmission}
+
+\renderartifact
+{page-29-computational-ethernet-frame-bytes}
+{computational_artifacts/page_29_ethernet_frame_bytes.png}
+{Computational Artifact: Page 29 Ethernet Frame Bytes}
+{faq_latency_page_29_ethernet_frame_format.csv}
+{p29-frame-table}
+{FAQ-Latency.pdf, page 29: Ethernet frame format table}
+{Byte-level Ethernet frame composition generated into the computational artifacts folder.}
+{
+This artifact is the computational-artifacts version of the Ethernet
+frame-byte chart. It rigorously preserves the same CSV-to-figure relation while utilizing the
+artifact namespace produced by the expanded graphing script. The CSV rendered
+under the plot is the identical source table, making the duplication highly deliberate
+rather than redundant: it proves that independently generated computational artifacts still
+trace reliably back to the identical extracted record, free from hallucinated data.
+
+The figure is analytically vital because it makes the overhead visually unavoidable. The
+preamble, SOF, addressing fields, optional tag, EtherType/Length, CRC, and gap
+are all part of the mandatory toll paid before the payload can even be interpreted as a
+transactional fact. For minimum-size or near-minimum packets—the lifeblood of coordination—the
+overhead represents a staggeringly large fraction of the total on-wire temporal event.
+
+This directly supports the broader latency critique. A system blindly optimized only for
+bandwidth may successfully hide its overhead by amortizing it over massive, monolithic bulk packets,
+but highly interactive systems intrinsically depend on tiny, rapid control messages. In those
+causally bound systems, overhead is not statistical noise; it fundamentally defines the dominant
+latency regime.
+}
+{ethernet}
+
+\renderartifact
+{page-29-computational-ethernet-frame-percent}
+{computational_artifacts/page_29_ethernet_frame_percent.png}
+{Computational Artifact: Page 29 Ethernet Frame Percent}
+{faq_latency_page_29_ethernet_frame_format.csv}
+{p29-frame-table}
+{FAQ-Latency.pdf, page 29: Ethernet frame format table}
+{Percentage composition of Ethernet frame structure.}
+{
+This figure renders the exact percentage composition of the Ethernet frame's various fields.
+It conceptually complements the byte-count figure by showing each field as a proportional share of the
+total on-wire structure. The formatted CSV table underneath the plot ensures the exact percentage
+values remain explicitly visible, highlighting the payload at an inefficient 52.3 percent
+and the structural overhead at a massive 45.5 percent.
+
+The analytical value of this representation is that it vividly illustrates how much of a
+small Ethernet transmission is decidedly not application payload. A conventional
+packet-switched network is forced to repeatedly spend this structural overhead in order
+to move even the smallest pieces of causal information through a generic, bandwidth-multiplexed substrate.
+
+The implication is extremely direct: if the system's real purpose is high-speed
+transactional coordination, then the network must not be evaluated exclusively by
+aggregate throughput. It must be rigorously evaluated by how much of each causal event
+is genuinely spent on useful state transfer versus framing, arbitration, and bloated recovery
+machinery. We must not allow layer violations where the network owns your routes entirely
+without consulting the specific computational boundaries of the runtime graph.
+}
+{ethernet}
+
+\renderartifact
+{page-29-computational-packet-bits-encoding}
+{computational_artifacts/page_29_packet_bits_encoding.png}
+{Computational Artifact: Page 29 Packet Bits Encoding}
+{faq_latency_page_29_packet_transmission_times.csv}
+{p29-transmission-table}
+{FAQ-Latency.pdf, page 29: packet transmission-time table}
+{Bits before and after encoding as packet size increases.}
+{
+This artifact clearly plots the raw bit count and the post-encoding bit count from the
+packet-transmission CSV. The formatted table beneath the plot makes the distinction explicit
+between nominal packet size, total bytes, total bits, and the actual bits after encoding. That
+distinction is absolutely central to correctly interpreting any transmission-time claims.
+
+The figure matters because casual network discussions frequently collapse packet size,
+payload size, and on-wire transmission size into one dangerously fuzzy, intuitive quantity. The
+CSV decisively separates them. A packet's true causal footprint is not merely its payload; it is
+the entire encoded physical transmission event.
+
+This reveals yet another layer of hidden state inflation. A transaction logically represented
+as a small payload unavoidably becomes a significantly larger on-wire physical object, and if
+that object is delayed, dropped, or retried, the inflation viciously compounds across complex
+software recovery layers. Transaction multiplexing seeks to entirely bypass that compounding
+by forcing the communication event itself to carry the state relation far more directly and efficiently.
+When evaluated under the lens of computationally bounded adversaries or formal state machines,
+these unmanaged bit expansions represent uncontrolled attack surfaces and failure vectors.
+}
+{transmission}
+
+\renderartifact
+{page-29-computational-packet-time-discrete}
+{computational_artifacts/page_29_packet_time_on_wire_discrete.png}
+{Computational Artifact: Page 29 Packet Time on Wire, Discrete}
+{faq_latency_page_29_packet_transmission_times.csv}
+{p29-transmission-table}
+{FAQ-Latency.pdf, page 29: packet transmission-time table}
+{Discrete packet time-on-wire comparison by packet size and link rate.}
+{
+This artifact presents the time-on-wire calculations as a highly specific discrete comparison
+across packet sizes. Each packet size is correctly treated as a completely separate on-wire event,
+with bars representing different physical link speeds. The formatted CSV table beneath
+the plot rigorously provides the exact nanosecond values for every single packet-size and link-rate
+combination.
+
+The figure is highly useful because it emphatically emphasizes that packet sizes are distinct operational
+classes, not merely arbitrary points interpolated on a smooth curve. A 64-byte packet, a 512-byte
+packet, and a massive 1518-byte packet participate completely differently in latency-sensitive
+systems. Small packets heavily dominate coordination and consensus traffic,
+while larger packets are relegated to bulk data movement.
+
+The analytical takeaway is that interactive transactions inevitably occupy the precise region
+where fixed overheads and complex state recovery dominate the profile. Faster links lower the
+height of the bars, but they categorically do not eliminate the architectural need to preserve causal
+state across nodes. Thus, the figure cleanly helps separate mere serialization improvements from true,
+systemic transactional improvements.
+}
+{transmission}
+
+\renderartifact
+{page-29-computational-packet-time-continuous}
+{computational_artifacts/page_29_packet_time_on_wire_continuous.png}
+{Computational Artifact: Page 29 Packet Time on Wire, Continuous}
+{faq_latency_page_29_packet_transmission_times.csv}
+{p29-transmission-table}
+{FAQ-Latency.pdf, page 29: packet transmission-time table}
+{Continuous packet time-on-wire trend across link speeds.}
+{
+This continuous version of the packet time-on-wire plot visualizes the same
+fundamental physical relationship as a family of curves. The slope of each curve directly reflects the link
+rate: faster links naturally flatten the serialization-time growth as packet size increases.
+The table firmly anchored beneath the plot preserves the exact discrete values from which the
+curves were generated, avoiding abstraction.
+
+The most important architectural conclusion to draw is that merely increasing serialization speed does not
+magically transform the network into a transactional substrate. A link can transmit bits far faster while still
+completely leaving the endpoint protocol responsible for desperately attempting to detect loss, resolve
+duplicates, painstakingly reconstruct order, and guess whether the remote state
+has actually changed.
+
+The figure therefore heavily supports the critique of bandwidth-centered design thinking. It
+visually demonstrates exactly what bandwidth improvements can accomplish and, just as importantly,
+precisely what they cannot accomplish. They can reduce the raw time on wire. They cannot, by
+themselves, ever guarantee common knowledge or causal certainty between distributed endpoints.
+Only by aligning the physical layout with the runtime graph—so that state machine transitions
+flow across back-to-back deterministic paths—can we achieve true scale-out latency bounds.
+}
+{transmission}
+
+% ============================================================
+% Embedded source paper pages with exact local table overlays
+% ============================================================
+
+\chapter{Embedded Source-Paper Tables}
+\hypertarget{chapter:embedded-source-paper-tables}{}
+
+The following pages securely embed the corresponding source material from
+\texttt{FAQ-Latency.pdf}. Each embedded page actively includes:
+\begin{enumerate}[leftmargin=2em]
+    \item a top navigation panel for general movement,
+    \item a table-local overlay panel positioned exactly near the relevant table,
+    \item exact graph-return buttons for every rendered artifact derived from that table, ensuring state is not lost.
+\end{enumerate}
+
+% ------------------------------------------------------------
+% Page 3 embedded PDF with table-local anchor and return buttons
+% ------------------------------------------------------------
+% This implements the causality-preserving topological layout, ensuring that
+% document interactions do not experience unhandled irreducible delays.
+
+\clearpage
+\includepdf[
+    pages=3,
+    width=\textwidth,
+    pagecommand={
+        \thispagestyle{plain}
+        \begin{tikzpicture}[remember picture,overlay]
+
+            \node[
+                fill=daeSoftBlue,
+                draw=daeBlue,
+                rounded corners,
+                line width=0.9pt,
+                text width=0.88\paperwidth,
+                align=left,
+                inner sep=6pt,
+                anchor=north
+            ] at ([yshift=-0.25in]current page.north) {
+                \textbf{Embedded Source Page 3: Cellular Fabric Latency.}
+                General navigation:
+                \hyperlink{chapter:navigation-model}{report navigation model}
+                \quad|\quad
+                \hyperlink{chapter:csv-source-inventory}{CSV source inventory}
+                \quad|\quad
+                \hyperlink{chapter:rendered-artifact-inventory}{rendered artifact inventory}
+                \quad|\quad
+                \hyperlink{chapter:complete-source-paper}{complete source paper}.
+            };
+
+            \node[
+                fill=white,
+                fill opacity=0.94,
+                text opacity=1,
+                draw=daeBlue,
+                rounded corners,
+                line width=1.0pt,
+                text width=0.80\paperwidth,
+                align=left,
+                inner sep=7pt,
+                anchor=south
+            ] at ([xshift=0.00in,yshift=1.05in]current page.south) {
+                \anchortable{p03-cellular-table}
+                \textbf{Table-local anchor: Page 3 Cellular Fabric Latency Table.}
+
+                \medskip
+                \textbf{Exact graph-return buttons:}
+                \returntofig{page-3-plots-transit-hops}{plots transit hops}
+                \quad|\quad
+                \returntofig{page-3-plots-cable-length}{plots cable length}
+                \quad|\quad
+                \returntofig{page-3-plots-cellular-fabric-latency}{plots latency}
+                \quad|\quad
+                \returntofig{page-3-computational-transit-hops}{computational transit hops}
+                \quad|\quad
+                \returntofig{page-3-computational-cable-length}{computational cable length}
+                \quad|\quad
+                \returntofig{page-3-computational-functional-links}{functional links}
+                \quad|\quad
+                \returntofig{page-3-computational-cellular-fabric-latency}{computational latency}.
+
+                \medskip
+                \textbf{CSV source:}
+                \csvlink{faq_latency_page_3_cellular_fabric_latency.csv}.
+            };
+
+        \end{tikzpicture}
+    }
+]{FAQ-Latency.pdf}
+
+% ------------------------------------------------------------
+% Page 28 embedded PDF with table-local anchor and return buttons
+% ------------------------------------------------------------
+
+\clearpage
+\includepdf[
+    pages=28,
+    width=\textwidth,
+    pagecommand={
+        \thispagestyle{plain}
+        \begin{tikzpicture}[remember picture,overlay]
+
+            \node[
+                fill=daeSoftGold,
+                draw=daeGold,
+                rounded corners,
+                line width=0.9pt,
+                text width=0.88\paperwidth,
+                align=left,
+                inner sep=6pt,
+                anchor=north
+            ] at ([yshift=-0.25in]current page.north) {
+                \textbf{Embedded Source Page 28: Cable Propagation Delay.}
+                General navigation:
+                \hyperlink{chapter:navigation-model}{report navigation model}
+                \quad|\quad
+                \hyperlink{chapter:csv-source-inventory}{CSV source inventory}
+                \quad|\quad
+                \hyperlink{chapter:rendered-artifact-inventory}{rendered artifact inventory}
+                \quad|\quad
+                \hyperlink{chapter:complete-source-paper}{complete source paper}.
+            };
+
+            \node[
+                fill=white,
+                fill opacity=0.94,
+                text opacity=1,
+                draw=daeGold,
+                rounded corners,
+                line width=1.0pt,
+                text width=0.80\paperwidth,
+                align=left,
+                inner sep=7pt,
+                anchor=south
+            ] at ([xshift=0.00in,yshift=1.05in]current page.south) {
+                \anchortable{p28-cable-table}
+                \textbf{Table-local anchor: Page 28 Cable Propagation Delay Table.}
+
+                \medskip
+                \textbf{Exact graph-return buttons:}
+                \returntofig{page-28-plots-cable-propagation-delay}{plots propagation delay}
+                \quad|\quad
+                \returntofig{page-28-computational-delay-vs-length}{delay vs. length}
+                \quad|\quad
+                \returntofig{page-28-computational-delay-by-link}{delay by link}.
+
+                \medskip
+                \textbf{CSV source:}
+                \csvlink{faq_latency_page_28_cable_propagation_delay.csv}.
+            };
+
+        \end{tikzpicture}
+    }
+]{FAQ-Latency.pdf}
+
+% ------------------------------------------------------------
+% Page 29 embedded PDF with two exact table-local anchors:
+%   1. Ethernet frame format table.
+%   2. Packet transmission-time table.
+% ------------------------------------------------------------
+
+\clearpage
+\includepdf[
+    pages=29,
+    width=\textwidth,
+    pagecommand={
+        \thispagestyle{plain}
+        \begin{tikzpicture}[remember picture,overlay]
+
+            \node[
+                fill=daeSoftGreen,
+                draw=daeGreen,
+                rounded corners,
+                line width=0.9pt,
+                text width=0.88\paperwidth,
+                align=left,
+                inner sep=6pt,
+                anchor=north
+            ] at ([yshift=-0.25in]current page.north) {
+                \textbf{Embedded Source Page 29: Ethernet Frame Format and Packet Transmission Times.}
+                General navigation:
+                \hyperlink{chapter:navigation-model}{report navigation model}
+                \quad|\quad
+                \hyperlink{chapter:csv-source-inventory}{CSV source inventory}
+                \quad|\quad
+                \hyperlink{chapter:rendered-artifact-inventory}{rendered artifact inventory}
+                \quad|\quad
+                \hyperlink{chapter:complete-source-paper}{complete source paper}.
+            };
+
+            \node[
+                fill=white,
+                fill opacity=0.94,
+                text opacity=1,
+                draw=daeGreen,
+                rounded corners,
+                line width=1.0pt,
+                text width=0.80\paperwidth,
+                align=left,
+                inner sep=7pt,
+                anchor=north
+            ] at ([xshift=0.00in,yshift=-1.10in]current page.north) {
+                \anchortable{p29-frame-table}
+                \textbf{Table-local anchor: Page 29 Ethernet Frame Format Table.}
+
+                \medskip
+                \textbf{Exact graph-return buttons:}
+                \returntofig{page-29-plots-ethernet-frame-bytes}{plots Ethernet bytes}
+                \quad|\quad
+                \returntofig{page-29-computational-ethernet-frame-bytes}{computational Ethernet bytes}
+                \quad|\quad
+                \returntofig{page-29-computational-ethernet-frame-percent}{Ethernet percentage}.
+
+                \medskip
+                \textbf{CSV source:}
+                \csvlink{faq_latency_page_29_ethernet_frame_format.csv}.
+            };
+
+            \node[
+                fill=white,
+                fill opacity=0.94,
+                text opacity=1,
+                draw=daeRed,
+                rounded corners,
+                line width=1.0pt,
+                text width=0.80\paperwidth,
+                align=left,
+                inner sep=7pt,
+                anchor=south
+            ] at ([xshift=0.00in,yshift=0.95in]current page.south) {
+                \anchortable{p29-transmission-table}
+                \textbf{Table-local anchor: Page 29 Packet Transmission-Time Table.}
+
+                \medskip
+                \textbf{Exact graph-return buttons:}
+                \returntofig{page-29-plots-packet-time-on-wire}{plots packet time}
+                \quad|\quad
+                \returntofig{page-29-computational-packet-bits-encoding}{packet bits encoding}
+                \quad|\quad
+                \returntofig{page-29-computational-packet-time-discrete}{discrete packet time}
+                \quad|\quad
+                \returntofig{page-29-computational-packet-time-continuous}{continuous packet time}.
+
+                \medskip
+                \textbf{CSV source:}
+                \csvlink{faq_latency_page_29_packet_transmission_times.csv}.
+            };
+
+        \end{tikzpicture}
+    }
+]{FAQ-Latency.pdf}
+
+% ============================================================
+% Appendix: CSV sources, rendered artifact inventory, and full paper
+% ============================================================
+
+\appendix
+
+\chapter{CSV Source Inventory}
+\hypertarget{chapter:csv-source-inventory}{}
+
+This section links each CSV source directly to every rendered artifact derived from it.
+The intent is to make the entire computational chain fully auditable in both directions:
+from CSV to figure and from figure back to the exact source-paper table, leaving no room
+for ungrounded analytical leaps.
+
+\begin{sourcebox}{CSV Source: Page 3 Cellular Fabric Latency}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{0.28\textwidth}X}
+CSV file &
+\csvlink{faq_latency_page_3_cellular_fabric_latency.csv} \\
+
+Exact paper table &
+\jumptotable{p03-cellular-table}{FAQ-Latency.pdf, page 3: Cellular Fabric Latency table} \\
+
+Rendered artifacts &
+\jumptofig{page-3-plots-transit-hops}{plots/page\_3\_transit\_hops.png};
+\quad
+\artifactlink{plots/page_3_transit_hops.png}
+
+\smallskip
+
+\jumptofig{page-3-plots-cable-length}{plots/page\_3\_cable\_length.png};
+\quad
+\artifactlink{plots/page_3_cable_length.png}
+
+\smallskip
+
+\jumptofig{page-3-plots-cellular-fabric-latency}{plots/page\_3\_cellular\_fabric\_latency.png};
+\quad
+\artifactlink{plots/page_3_cellular_fabric_latency.png}
+
+\smallskip
+
+\jumptofig{page-3-computational-transit-hops}{computational\_artifacts/page\_3\_transit\_hops.png};
+\quad
+\artifactlink{computational_artifacts/page_3_transit_hops.png}
+
+\smallskip
+
+\jumptofig{page-3-computational-cable-length}{computational\_artifacts/page\_3\_cable\_length.png};
+\quad
+\artifactlink{computational_artifacts/page_3_cable_length.png}
+
+\smallskip
+
+\jumptofig{page-3-computational-functional-links}{computational\_artifacts/page\_3\_functional\_links.png};
+\quad
+\artifactlink{computational_artifacts/page_3_functional_links.png}
+
+\smallskip
+
+\jumptofig{page-3-computational-cellular-fabric-latency}{computational\_artifacts/page\_3\_cellular\_fabric\_latency.png};
+\quad
+\artifactlink{computational_artifacts/page_3_cellular_fabric_latency.png}
+\\
+\end{tabularx}
+\end{sourcebox}
+
+\begin{sourcebox}{CSV Source: Page 28 Cable Propagation Delay}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{0.28\textwidth}X}
+CSV file &
+\csvlink{faq_latency_page_28_cable_propagation_delay.csv} \\
+
+Exact paper table &
+\jumptotable{p28-cable-table}{FAQ-Latency.pdf, page 28: cable propagation delay table} \\
+
+Rendered artifacts &
+\jumptofig{page-28-plots-cable-propagation-delay}{plots/page\_28\_cable\_propagation\_delay.png};
+\quad
+\artifactlink{plots/page_28_cable_propagation_delay.png}
+
+\smallskip
+
+\jumptofig{page-28-computational-delay-vs-length}{computational\_artifacts/page\_28\_delay\_vs\_length.png};
+\quad
+\artifactlink{computational_artifacts/page_28_delay_vs_length.png}
+
+\smallskip
+
+\jumptofig{page-28-computational-delay-by-link}{computational\_artifacts/page\_28\_cable\_propagation\_delay\_by\_link.png};
+\quad
+\artifactlink{computational_artifacts/page_28_cable_propagation_delay_by_link.png}
+\\
+\end{tabularx}
+\end{sourcebox}
+
+\begin{sourcebox}{CSV Source: Page 29 Ethernet Frame Format}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{0.28\textwidth}X}
+CSV file &
+\csvlink{faq_latency_page_29_ethernet_frame_format.csv} \\
+
+Exact paper table &
+\jumptotable{p29-frame-table}{FAQ-Latency.pdf, page 29: Ethernet frame format table} \\
+
+Rendered artifacts &
+\jumptofig{page-29-plots-ethernet-frame-bytes}{plots/page\_29\_ethernet\_frame\_bytes.png};
+\quad
+\artifactlink{plots/page_29_ethernet_frame_bytes.png}
+
+\smallskip
+
+\jumptofig{page-29-computational-ethernet-frame-bytes}{computational\_artifacts/page\_29\_ethernet\_frame\_bytes.png};
+\quad
+\artifactlink{computational_artifacts/page_29_ethernet_frame_bytes.png}
+
+\smallskip
+
+\jumptofig{page-29-computational-ethernet-frame-percent}{computational\_artifacts/page\_29\_ethernet\_frame\_percent.png};
+\quad
+\artifactlink{computational_artifacts/page_29_ethernet_frame_percent.png}
+\\
+\end{tabularx}
+\end{sourcebox}
+
+\begin{sourcebox}{CSV Source: Page 29 Packet Transmission Times}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{0.28\textwidth}X}
+CSV file &
+\csvlink{faq_latency_page_29_packet_transmission_times.csv} \\
+
+Exact paper table &
+\jumptotable{p29-transmission-table}{FAQ-Latency.pdf, page 29: packet transmission-time table} \\
+
+Rendered artifacts &
+\jumptofig{page-29-plots-packet-time-on-wire}{plots/page\_29\_packet\_time\_on\_wire\_line.png};
+\quad
+\artifactlink{plots/page_29_packet_time_on_wire_line.png}
+
+\smallskip
+
+\jumptofig{page-29-computational-packet-bits-encoding}{computational\_artifacts/page\_29\_packet\_bits\_encoding.png};
+\quad
+\artifactlink{computational_artifacts/page_29_packet_bits_encoding.png}
+
+\smallskip
+
+\jumptofig{page-29-computational-packet-time-discrete}{computational\_artifacts/page\_29\_packet\_time\_on\_wire\_discrete.png};
+\quad
+\artifactlink{computational_artifacts/page_29_packet_time_on_wire_discrete.png}
+
+\smallskip
+
+\jumptofig{page-29-computational-packet-time-continuous}{computational\_artifacts/page\_29\_packet\_time\_on\_wire\_continuous.png};
+\quad
+\artifactlink{computational_artifacts/page_29_packet_time_on_wire_continuous.png}
+\\
+\end{tabularx}
+\end{sourcebox}
+
+\chapter{Rendered Artifact Inventory}
+\hypertarget{chapter:rendered-artifact-inventory}{}
+
+\begin{sourcebox}{PNG Artifacts Rendered from the \texttt{plots/} Directory}
+\begin{itemize}[leftmargin=2em]
+    \item \jumptofig{page-3-plots-transit-hops}{Figure: plots/page\_3\_transit\_hops.png}
+    \quad
+    \artifactlink{plots/page_3_transit_hops.png}
+
+    \item \jumptofig{page-3-plots-cable-length}{Figure: plots/page\_3\_cable\_length.png}
+    \quad
+    \artifactlink{plots/page_3_cable_length.png}
+
+    \item \jumptofig{page-29-plots-ethernet-frame-bytes}{Figure: plots/page\_29\_ethernet\_frame\_bytes.png}
+    \quad
+    \artifactlink{plots/page_29_ethernet_frame_bytes.png}
+
+    \item \jumptofig{page-3-plots-cellular-fabric-latency}{Figure: plots/page\_3\_cellular\_fabric\_latency.png}
+    \quad
+    \artifactlink{plots/page_3_cellular_fabric_latency.png}
+
+    \item \jumptofig{page-28-plots-cable-propagation-delay}{Figure: plots/page\_28\_cable\_propagation\_delay.png}
+    \quad
+    \artifactlink{plots/page_28_cable_propagation_delay.png}
+
+    \item \jumptofig{page-29-plots-packet-time-on-wire}{Figure: plots/page\_29\_packet\_time\_on\_wire\_line.png}
+    \quad
+    \artifactlink{plots/page_29_packet_time_on_wire_line.png}
+\end{itemize}
+\end{sourcebox}
+
+\begin{sourcebox}{PNG Artifacts Rendered from the \texttt{computational\_artifacts/} Directory}
+\begin{itemize}[leftmargin=2em]
+    \item \jumptofig{page-3-computational-transit-hops}{Figure: computational\_artifacts/page\_3\_transit\_hops.png}
+    \quad
+    \artifactlink{computational_artifacts/page_3_transit_hops.png}
+
+    \item \jumptofig{page-3-computational-cable-length}{Figure: computational\_artifacts/page\_3\_cable\_length.png}
+    \quad
+    \artifactlink{computational_artifacts/page_3_cable_length.png}
+
+    \item \jumptofig{page-3-computational-functional-links}{Figure: computational\_artifacts/page\_3\_functional\_links.png}
+    \quad
+    \artifactlink{computational_artifacts/page_3_functional_links.png}
+
+    \item \jumptofig{page-28-computational-delay-vs-length}{Figure: computational\_artifacts/page\_28\_delay\_vs\_length.png}
+    \quad
+    \artifactlink{computational_artifacts/page_28_delay_vs_length.png}
+
+    \item \jumptofig{page-29-computational-ethernet-frame-bytes}{Figure: computational\_artifacts/page\_29\_ethernet\_frame\_bytes.png}
+    \quad
+    \artifactlink{computational_artifacts/page_29_ethernet_frame_bytes.png}
+
+    \item \jumptofig{page-29-computational-packet-bits-encoding}{Figure: computational\_artifacts/page\_29\_packet\_bits\_encoding.png}
+    \quad
+    \artifactlink{computational_artifacts/page_29_packet_bits_encoding.png}
+
+    \item \jumptofig{page-3-computational-cellular-fabric-latency}{Figure: computational\_artifacts/page\_3\_cellular\_fabric\_latency.png}
+    \quad
+    \artifactlink{computational_artifacts/page_3_cellular_fabric_latency.png}
+
+    \item \jumptofig{page-29-computational-ethernet-frame-percent}{Figure: computational\_artifacts/page\_29\_ethernet\_frame\_percent.png}
+    \quad
+    \artifactlink{computational_artifacts/page_29_ethernet_frame_percent.png}
+
+    \item \jumptofig{page-29-computational-packet-time-discrete}{Figure: computational\_artifacts/page\_29\_packet\_time\_on\_wire\_discrete.png}
+    \quad
+    \artifactlink{computational_artifacts/page_29_packet_time_on_wire_discrete.png}
+
+    \item \jumptofig{page-29-computational-packet-time-continuous}{Figure: computational\_artifacts/page\_29\_packet\_time\_on\_wire\_continuous.png}
+    \quad
+    \artifactlink{computational_artifacts/page_29_packet_time_on_wire_continuous.png}
+
+    \item \jumptofig{page-28-computational-delay-by-link}{Figure: computational\_artifacts/page\_28\_cable\_propagation\_delay\_by\_link.png}
+    \quad
+    \artifactlink{computational_artifacts/page_28_cable_propagation_delay_by_link.png}
+\end{itemize}
+\end{sourcebox}
+
+% ============================================================
+% Complete original source paper embedded at the end
+% ============================================================
+
+\chapter{Complete Embedded Original Source Paper}
+\hypertarget{chapter:complete-source-paper}{}
+
+This final appendix firmly embeds the complete original source paper,
+\texttt{FAQ-Latency.pdf}, immediately after the computational figures, CSV reconstructions,
+source-page table overlays, and artifact inventories. The earlier embedded
+pages are strict navigational source-table targets; this final section is the archival
+copy of the full causal document.
+
+\begin{sourcebox}{Embedded Source Paper}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{0.30\textwidth}X}
+Source file & \artifactlink{FAQ-Latency.pdf} \\
+Scope & Complete PDF, all pages, embedded below. \\
+Purpose & Preserve the full irreducible source document entirely inside the generated TeXShop report so that the entire computational artifact chain remains perfectly self-contained. \\
+Navigation note & The table-local overlays earlier in the report remain the precise causal jump targets for figures. The full embedded paper below is included as archival source context. \\
+\end{tabularx}
+\end{sourcebox}
+
+\clearpage
+\includepdf[
+    pages=-,
+    width=\textwidth,
+    pagecommand={\thispagestyle{plain}}
+]{FAQ-Latency.pdf}
+
+\end{document}

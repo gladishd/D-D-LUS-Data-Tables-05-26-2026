@@ -1,0 +1,1185 @@
+\documentclass[11pt]{report}
+
+% ============================================================
+% DAE-FAQ-Bandwidth Page 11--12 Computational Figure Report
+% Complete replacement for main.tex
+%
+% Purpose:
+%   1. Render every generated figure artifact.
+%   2. Make every rendered figure itself clickable.
+%   3. Jump from each figure directly to the relevant embedded source-paper table.
+%   4. Overlay clickable return panels on the embedded PDF pages.
+%   5. Provide CSV source sections that link to every rendered artifact.
+%   6. Render the corresponding CSV as a formatted TeXShop table under every plot.
+%   7. Provide verbose, paper-grounded descriptions for every plot.
+%   8. Embed the complete original source paper at the end of the appendix.
+% ============================================================
+
+% The presentation layer must structurally reflect the determinism of the system it describes.
+% We enforce strict geometric and typographical bounds to maintain auditability.
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{pdfpages}
+\usepackage{tikz}
+\usepackage{adjustbox}
+\usepackage{hyperref}
+
+% Hyperlinking forms the epistemic binding between abstract claim and physical artifact.
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue,
+    hypertexnames=false,
+    pdftitle={DAE FAQ Bandwidth Page 11--12 Computational Figure Report},
+    pdfauthor={Daedaelus / Atomic Innovations}
+}
+
+% ============================================================
+% Paths
+% ============================================================
+
+\graphicspath{
+    {./}
+    {computational_artifacts/}
+}
+
+% ============================================================
+% Colors and boxes
+% ============================================================
+
+\definecolor{DaedaelusBlue}{HTML}{1F4E79}
+\definecolor{DaedaelusGold}{HTML}{C99700}
+\definecolor{SoftGray}{HTML}{F5F7FA}
+\definecolor{DarkGray}{HTML}{2F3437}
+\definecolor{LinkBack}{HTML}{5C2D91}
+\definecolor{ReturnGreen}{HTML}{1E7D4F}
+\definecolor{WarningRed}{HTML}{A32626}
+\definecolor{TableGray}{HTML}{F0F3F6}
+
+\tcbset{
+    enhanced,
+    sharp corners,
+    boxrule=0.6pt,
+    colback=SoftGray,
+    colframe=DaedaelusBlue,
+    left=8pt,
+    right=8pt,
+    top=8pt,
+    bottom=8pt
+}
+
+\newtcolorbox{figuredescriptionbox}[1]{
+    title={#1},
+    colback=SoftGray,
+    colframe=DaedaelusBlue,
+    fonttitle=\bfseries,
+    breakable
+}
+
+\newtcolorbox{csvbox}[1]{
+    title={CSV Source: #1},
+    colback=white,
+    colframe=DaedaelusGold,
+    fonttitle=\bfseries,
+    breakable
+}
+
+\newtcolorbox{embeddedcsvbox}[1]{
+    title={#1},
+    colback=white,
+    colframe=ReturnGreen,
+    fonttitle=\bfseries,
+    breakable
+}
+
+\newtcolorbox{navigationbox}[1]{
+    title={#1},
+    colback=white,
+    colframe=LinkBack,
+    fonttitle=\bfseries,
+    breakable
+}
+
+\newtcolorbox{auditbox}[1]{
+    title={#1},
+    colback=white,
+    colframe=ReturnGreen,
+    fonttitle=\bfseries,
+    breakable
+}
+
+% ============================================================
+% Source filenames
+% ============================================================
+%
+% IMPORTANT:
+% The source PDF must be in the same folder as this main.tex file.
+% If your local source file has a different name, change only \SourcePDFFile
+% and \SourcePDFDisplay below.
+
+\newcommand{\SourcePDFFile}{DAE-FAQ-Bandwidth_20230709a.pdf}
+\newcommand{\SourcePDFDisplay}{DAE-FAQ-Bandwidth\_20230709a.pdf}
+
+\newcommand{\CSVPageEleven}{page\_11\_cellular\_fabric\_clos\_bandwidth\_comparison.csv}
+\newcommand{\CSVPageTwelve}{page\_12\_clos\_functional\_bandwidth.csv}
+
+% ============================================================
+% Source-paper hyperlink targets
+% ============================================================
+
+\newcommand{\PaperPageElevenLink}{\hyperlink{paper-page-11}{source paper page 11}}
+\newcommand{\PaperPageTwelveLink}{\hyperlink{paper-page-12}{source paper page 12}}
+
+\newcommand{\PaperPageElevenTableLink}{\hyperlink{paper-page-11-table}{source paper page 11 table}}
+\newcommand{\PaperPageTwelveTableLink}{\hyperlink{paper-page-12-table}{source paper page 12 table}}
+
+\newcommand{\BackToPageElevenFigures}{\hyperlink{figures-page-11}{back to all Page 11 figure discussions}}
+\newcommand{\BackToPageTwelveFigures}{\hyperlink{figures-page-12}{back to all Page 12 figure discussions}}
+
+\newcommand{\BackToCSVSources}{\hyperlink{csv-sources}{back to CSV source index}}
+\newcommand{\BackToMainNavigation}{\hyperlink{main-navigation}{back to main navigation}}
+\newcommand{\FullSourcePDFLink}{\hyperlink{appendix-full-source-pdf}{full embedded source PDF}}
+
+% ============================================================
+% Button macros for ordinary LaTeX text
+% ============================================================
+
+\newcommand{\InlineButton}[3]{%
+    \begingroup
+    \setlength{\fboxsep}{3pt}%
+    \hyperlink{#1}{%
+        \colorbox{#2}{\textcolor{white}{\footnotesize\textbf{#3}}}%
+    }%
+    \endgroup
+}
+
+\newcommand{\BlueButton}[2]{\InlineButton{#1}{DaedaelusBlue}{#2}}
+\newcommand{\GoldButton}[2]{\InlineButton{#1}{DaedaelusGold}{#2}}
+\newcommand{\PurpleButton}[2]{\InlineButton{#1}{LinkBack}{#2}}
+\newcommand{\GreenButton}[2]{\InlineButton{#1}{ReturnGreen}{#2}}
+\newcommand{\RedButton}[2]{\InlineButton{#1}{WarningRed}{#2}}
+
+% ============================================================
+% Button macros for TikZ overlay panels
+% ============================================================
+
+\newcommand{\OverlayButton}[3]{%
+    \hyperlink{#1}{%
+        \colorbox{#2}{\textcolor{white}{\scriptsize\textbf{\strut #3}}}%
+    }%
+}
+
+\newcommand{\OverlayBlueButton}[2]{\OverlayButton{#1}{DaedaelusBlue}{#2}}
+\newcommand{\OverlayGoldButton}[2]{\OverlayButton{#1}{DaedaelusGold}{#2}}
+\newcommand{\OverlayPurpleButton}[2]{\OverlayButton{#1}{LinkBack}{#2}}
+\newcommand{\OverlayGreenButton}[2]{\OverlayButton{#1}{ReturnGreen}{#2}}
+\newcommand{\OverlayRedButton}[2]{\OverlayButton{#1}{WarningRed}{#2}}
+
+% ============================================================
+% Exact artifact target names
+% ============================================================
+
+% Page 11 targets
+\newcommand{\FigPageElevenBar}{fig-page-11-cellular-vs-clos-bar}
+\newcommand{\FigPageElevenLine}{fig-page-11-cellular-vs-clos-line}
+\newcommand{\FigPageElevenBarPlot}{fig-page-11-cellular-vs-clos-bar-plot}
+\newcommand{\FigPageElevenLinePlot}{fig-page-11-cellular-vs-clos-line-plot}
+\newcommand{\FigPageElevenDiscrete}{fig-page-11-cellular-vs-clos-discrete}
+\newcommand{\FigPageElevenContinuous}{fig-page-11-cellular-vs-clos-continuous}
+
+% Page 12 targets
+\newcommand{\FigPageTwelveSliceBar}{fig-page-12-clos-slice-bandwidth-bar}
+\newcommand{\FigPageTwelveSliceLine}{fig-page-12-clos-slice-bandwidth-line}
+\newcommand{\FigPageTwelveTotalBandwidth}{fig-page-12-total-functional-link-bandwidth}
+\newcommand{\FigPageTwelveFunctionalBarPlot}{fig-page-12-clos-functional-bandwidth-bar-plot}
+\newcommand{\FigPageTwelveFunctionalLinePlot}{fig-page-12-clos-functional-bandwidth-line-plot}
+\newcommand{\FigPageTwelveTotalBandwidthLinePlot}{fig-page-12-total-functional-link-bandwidth-line-plot}
+\newcommand{\FigPageTwelveSliceDiscrete}{fig-page-12-clos-slice-bandwidth-discrete}
+\newcommand{\FigPageTwelveSliceContinuous}{fig-page-12-clos-slice-bandwidth-continuous}
+\newcommand{\FigPageTwelveTotalBandwidthArtifact}{fig-page-12-total-functional-link-bandwidth-artifact}
+
+% ============================================================
+% Artifact-link lists
+% ============================================================
+
+\newcommand{\PageElevenArtifactButtons}{%
+    \BlueButton{\FigPageElevenBar}{bar PNG}
+    \BlueButton{\FigPageElevenLine}{line PNG}
+    \BlueButton{\FigPageElevenBarPlot}{bar plot PNG}
+    \BlueButton{\FigPageElevenLinePlot}{line plot PNG}
+    \GreenButton{\FigPageElevenDiscrete}{artifact discrete}
+    \GreenButton{\FigPageElevenContinuous}{artifact continuous}
+}
+
+\newcommand{\PageTwelveArtifactButtons}{%
+    \BlueButton{\FigPageTwelveSliceBar}{slice bar}
+    \BlueButton{\FigPageTwelveSliceLine}{slice line}
+    \BlueButton{\FigPageTwelveTotalBandwidth}{total bandwidth}
+    \BlueButton{\FigPageTwelveFunctionalBarPlot}{functional bar plot}
+    \BlueButton{\FigPageTwelveFunctionalLinePlot}{functional line plot}
+    \BlueButton{\FigPageTwelveTotalBandwidthLinePlot}{total bandwidth line plot}
+    \GreenButton{\FigPageTwelveSliceDiscrete}{artifact discrete}
+    \GreenButton{\FigPageTwelveSliceContinuous}{artifact continuous}
+    \GreenButton{\FigPageTwelveTotalBandwidthArtifact}{artifact total bandwidth}
+}
+
+\newcommand{\OverlayPageElevenArtifactButtons}{%
+    \OverlayBlueButton{\FigPageElevenBar}{bar PNG}\quad
+    \OverlayBlueButton{\FigPageElevenLine}{line PNG}\quad
+    \OverlayBlueButton{\FigPageElevenBarPlot}{bar plot}\quad
+    \OverlayBlueButton{\FigPageElevenLinePlot}{line plot}\quad
+    \OverlayGreenButton{\FigPageElevenDiscrete}{artifact discrete}\quad
+    \OverlayGreenButton{\FigPageElevenContinuous}{artifact continuous}
+}
+
+\newcommand{\OverlayPageTwelveArtifactButtons}{%
+    \OverlayBlueButton{\FigPageTwelveSliceBar}{slice bar}\quad
+    \OverlayBlueButton{\FigPageTwelveSliceLine}{slice line}\quad
+    \OverlayBlueButton{\FigPageTwelveTotalBandwidth}{total BW}\quad
+    \OverlayBlueButton{\FigPageTwelveFunctionalBarPlot}{functional bar}\quad
+    \OverlayBlueButton{\FigPageTwelveFunctionalLinePlot}{functional line}\quad
+    \OverlayBlueButton{\FigPageTwelveTotalBandwidthLinePlot}{total line}\quad
+    \OverlayGreenButton{\FigPageTwelveSliceDiscrete}{artifact discrete}\quad
+    \OverlayGreenButton{\FigPageTwelveSliceContinuous}{artifact continuous}\quad
+    \OverlayGreenButton{\FigPageTwelveTotalBandwidthArtifact}{artifact total}
+}
+
+% ============================================================
+% Formatted CSV tables rendered as TeXShop tables
+% ============================================================
+
+\newcommand{\PageElevenFormattedCSVTable}{%
+\begin{adjustbox}{max width=\textwidth}
+\scriptsize
+\begin{tabular}{rrrrrrrr}
+\toprule
+\textbf{\(n\)} &
+\textbf{\(m\)} &
+\textbf{\(n \times m\)} &
+\textbf{Functional Fraction} &
+\textbf{Cellular Fabric BW} &
+\textbf{Clos 2-Slice} &
+\textbf{Clos 4-Slice} &
+\textbf{Clos 8-Slice} \\
+\midrule
+2  & 20 & 40  & 1 & 19.2  & 2.0  & 4.0  & 8.0 \\
+4  & 20 & 80  & 1 & 50.0  & 4.0  & 8.0  & 16.0 \\
+6  & 20 & 120 & 1 & 80.8  & 6.0  & 12.0 & 24.0 \\
+8  & 20 & 160 & 1 & 111.6 & 8.0  & 16.0 & 32.0 \\
+10 & 20 & 200 & 1 & 142.4 & 10.0 & 20.0 & 40.0 \\
+12 & 20 & 240 & 1 & 173.2 & 12.0 & 24.0 & 48.0 \\
+14 & 20 & 280 & 1 & 204.0 & 14.0 & 28.0 & 56.0 \\
+16 & 20 & 320 & 1 & 234.8 & 16.0 & 32.0 & 64.0 \\
+18 & 20 & 360 & 1 & 265.6 & 18.0 & 36.0 & 72.0 \\
+20 & 20 & 400 & 1 & 296.4 & 20.0 & 40.0 & 80.0 \\
+22 & 20 & 440 & 1 & 327.2 & 22.0 & 44.0 & 88.0 \\
+24 & 20 & 480 & 1 & 358.0 & 24.0 & 48.0 & 96.0 \\
+26 & 20 & 520 & 1 & 388.8 & 26.0 & 52.0 & 104.0 \\
+28 & 20 & 560 & 1 & 419.6 & 28.0 & 56.0 & 112.0 \\
+30 & 20 & 600 & 1 & 450.4 & 30.0 & 60.0 & 120.0 \\
+32 & 20 & 640 & 1 & 481.2 & 32.0 & 64.0 & 128.0 \\
+34 & 20 & 680 & 1 & 512.0 & 34.0 & 68.0 & 136.0 \\
+36 & 20 & 720 & 1 & 542.8 & 36.0 & 72.0 & 144.0 \\
+38 & 20 & 760 & 1 & 573.6 & 38.0 & 76.0 & 152.0 \\
+40 & 20 & 800 & 1 & 604.4 & 40.0 & 80.0 & 160.0 \\
+42 & 20 & 840 & 1 & 635.2 & --   & --   & -- \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+
+\medskip
+
+\footnotesize
+\textbf{Units.}
+Bandwidth columns are in Tbit/s. The variable \(n\) is servers or cells per rack,
+\(m\) is racks per row, and \(n \times m\) is the total server or cell count.
+}
+
+\newcommand{\PageTwelveFormattedCSVTable}{%
+\begin{adjustbox}{max width=\textwidth}
+\scriptsize
+\begin{tabular}{rrrrrrrrl}
+\toprule
+\textbf{\(n\)} &
+\textbf{\(m\)} &
+\textbf{\(n \times m\)} &
+\textbf{Functional Links} &
+\textbf{Total Link BW} &
+\textbf{Slice 1} &
+\textbf{Slice 2} &
+\textbf{Slice 3} &
+\textbf{Slice 4 / Note} \\
+\midrule
+2  & 20 & 40  & 40  & 500    & 0.5 & 1    & 1.5  & 2 \\
+4  & 20 & 80  & 80  & 1000   & 1   & 2    & 3    & 4 \\
+6  & 20 & 120 & 120 & 1500   & 1.5 & 3    & 4.5  & 6 \\
+8  & 20 & 160 & 160 & 2000   & 2   & 4    & 6    & 8 \\
+10 & 20 & 200 & 200 & 2500   & 2.5 & 5    & 7.5  & 10 \\
+12 & 20 & 240 & 240 & 3000   & 3   & 6    & 9    & 12 \\
+14 & 20 & 280 & 280 & 3500   & 3.5 & 7    & 10.5 & 14 \\
+16 & 20 & 320 & 320 & 4000   & 4   & 8    & 12   & 16 \\
+18 & 20 & 360 & 360 & 4500   & 4.5 & 9    & 13.5 & 18 \\
+20 & 20 & 400 & 400 & 5000   & 5   & 10   & 15   & 20 \\
+22 & 20 & 440 & 440 & 5500   & 5.5 & 11   & 16.5 & 22 \\
+24 & 20 & 480 & 480 & 6000   & 6   & 12   & 18   & 24 \\
+26 & 20 & 520 & 520 & 6500   & 6.5 & 13   & 19.5 & 26 \\
+28 & 20 & 560 & 560 & 7000   & 7   & 14   & 21   & 28 \\
+30 & 20 & 600 & 600 & 7500   & 7.5 & 15   & 22.5 & 30 \\
+32 & 20 & 640 & 640 & 8000   & 8   & 16   & 24   & 32 \\
+34 & 20 & 680 & 680 & 8500   & 8.5 & 17   & 25.5 & 34 \\
+36 & 20 & 720 & 720 & 9000   & 9   & 18   & 27   & 36 \\
+38 & 20 & 760 & 760 & 9500   & 9.5 & 19   & 28.5 & 38 \\
+40 & 20 & 800 & 800 & 10000  & 10  & 20   & 30   & 40 \\
+42 & 20 & --  & --  & --     & --  & --   & --   & ToR switches occupy this rack space \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+
+\medskip
+
+\footnotesize
+\textbf{Units.}
+Total functional link bandwidth is in Gbit/s. Slice columns are in Tbit/s.
+The final \(n=42\) row is a qualitative note row and is intentionally not plotted.
+}
+
+% ============================================================
+% Figure macro with formatted CSV table under each plot
+% ============================================================
+
+\newcommand{\ArtifactFigureWithCSV}[9]{
+    % #1 = hypertarget id
+    % #2 = image file
+    % #3 = caption
+    % #4 = CSV file
+    % #5 = table target id
+    % #6 = source table text
+    % #7 = discussion text
+    % #8 = figure width
+    % #9 = formatted CSV table macro
+    \hypertarget{#1}{}
+    \begin{figure}[H]
+        \centering
+        \hyperlink{#5}{%
+            \includegraphics[width=#8\textwidth]{#2}%
+        }
+        \caption{#3 Click the figure image to jump directly to the corresponding embedded source-paper table.}
+        \label{fig:#1}
+    \end{figure}
+
+    \begin{embeddedcsvbox}{Formatted CSV table rendered under Figure~\ref{fig:#1}}
+        \textbf{Corresponding spreadsheet.}
+        \texttt{#4}
+
+        \medskip
+
+        #9
+    \end{embeddedcsvbox}
+
+    \begin{figuredescriptionbox}{Expanded interpretation of Figure~\ref{fig:#1}}
+        \textbf{Clickable figure behavior.}
+        The rendered image above is itself a hyperlink to #6.
+
+        \medskip
+
+        \textbf{Exact source-paper table.}
+        \BlueButton{#5}{jump to exact embedded source table}
+
+        \medskip
+
+        \textbf{Interpretive description.}
+        #7
+    \end{figuredescriptionbox}
+
+    \FloatBarrier
+}
+
+% ============================================================
+% CSV source artifact row macro
+% ============================================================
+
+\newcommand{\CSVArtifactRow}[4]{
+    % #1 = target id
+    % #2 = rendered image filename
+    % #3 = source table target
+    % #4 = role
+    \texttt{#2}
+    &
+    #4
+    &
+    \BlueButton{#1}{open figure}
+    \GoldButton{#3}{open source table}
+    \\
+}
+
+% ============================================================
+% PDF overlay navigation panels
+% ============================================================
+
+\newcommand{\OverlayPageElevenTopNavigation}{%
+    \begin{tikzpicture}[remember picture, overlay]
+        \node[
+            anchor=north west,
+            fill=white,
+            draw=LinkBack,
+            rounded corners=3pt,
+            line width=0.6pt,
+            inner sep=5pt,
+            text width=7.65in
+        ] at ([xshift=0.35in,yshift=-0.22in]current page.north west) {%
+            \hypertarget{paper-page-11}{}%
+            \scriptsize
+            \textbf{Embedded source paper page 11: Cellular Fabric/Clos Bandwidth Comparison.}
+            \quad
+            \OverlayPurpleButton{main-navigation}{main nav}
+            \quad
+            \OverlayPurpleButton{csv-page-11-source}{CSV source}
+            \quad
+            \OverlayPurpleButton{figures-page-11}{all Page 11 figures}
+            \quad
+            \OverlayPurpleButton{appendix-full-source-pdf}{full source PDF}
+            \quad
+            \OverlayGoldButton{paper-page-11-table}{exact table target}
+        };
+
+        \node[
+            anchor=north west,
+            fill=white,
+            draw=DaedaelusGold,
+            rounded corners=3pt,
+            line width=0.8pt,
+            inner sep=5pt,
+            text width=7.65in
+        ] at ([xshift=0.35in,yshift=-1.10in]current page.north west) {%
+            \hypertarget{paper-page-11-table}{}%
+            \scriptsize
+            \textbf{Table-local return panel: Cellular Fabric/Clos Bandwidth Comparison.}
+            This panel is intentionally placed near the table region. Use these exact graph-return buttons:
+            \par\medskip
+            \OverlayPageElevenArtifactButtons
+        };
+    \end{tikzpicture}
+}
+
+\newcommand{\OverlayPageTwelveTopNavigation}{%
+    \begin{tikzpicture}[remember picture, overlay]
+        \node[
+            anchor=north west,
+            fill=white,
+            draw=LinkBack,
+            rounded corners=3pt,
+            line width=0.6pt,
+            inner sep=5pt,
+            text width=7.65in
+        ] at ([xshift=0.35in,yshift=-0.22in]current page.north west) {%
+            \hypertarget{paper-page-12}{}%
+            \scriptsize
+            \textbf{Embedded source paper page 12: Clos Functional Bandwidth.}
+            \quad
+            \OverlayPurpleButton{main-navigation}{main nav}
+            \quad
+            \OverlayPurpleButton{csv-page-12-source}{CSV source}
+            \quad
+            \OverlayPurpleButton{figures-page-12}{all Page 12 figures}
+            \quad
+            \OverlayPurpleButton{appendix-full-source-pdf}{full source PDF}
+            \quad
+            \OverlayGoldButton{paper-page-12-table}{exact table target}
+        };
+
+        \node[
+            anchor=north west,
+            fill=white,
+            draw=DaedaelusGold,
+            rounded corners=3pt,
+            line width=0.8pt,
+            inner sep=5pt,
+            text width=7.65in
+        ] at ([xshift=0.35in,yshift=-1.10in]current page.north west) {%
+            \hypertarget{paper-page-12-table}{}%
+            \scriptsize
+            \textbf{Table-local return panel: Clos Functional Bandwidth.}
+            This panel is intentionally placed near the table region. Use these exact graph-return buttons:
+            \par\medskip
+            \OverlayPageTwelveArtifactButtons
+        };
+    \end{tikzpicture}
+}
+
+% ============================================================
+% Title metadata
+% ============================================================
+
+\title{
+    \textbf{DAE FAQ Bandwidth}\\
+    \large Computational Figure Report for Pages 11--12 of 19
+}
+
+\author{
+    Daedaelus / Atomic Innovations
+}
+
+\date{
+    Source PDF: \texttt{\SourcePDFDisplay}
+}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\clearpage
+
+% ============================================================
+\chapter{Purpose and Navigation}
+% ============================================================
+
+\hypertarget{main-navigation}{}
+
+This report renders every generated image artifact associated with pages 11
+and 12 of \texttt{\SourcePDFDisplay}. Every figure image is clickable. Clicking a
+figure takes the reader directly to the corresponding table in the embedded
+source paper. Directly under every rendered plot, the corresponding CSV is
+also rendered as a formatted TeXShop table. This establishes an unbroken
+chain of epistemic certainty: graph, data, and source-paper table are mutually
+verifiable without external assumptions, much like how Open Atomic Ethernet achieves transactional completion natively.
+
+The audit chain is functionally structured as follows:
+
+\begin{enumerate}[label=\arabic*.]
+    \item The source PDF establishes the original physical bounds, providing the claim, table, and topological diagram.
+    \item The CSV files extract the pure numerical structure, stripped of narrative ambiguity.
+    \item The Python scripts execute deterministic visual generation from the CSV tables, proving the underlying arithmetic.
+    \item This \LaTeX{} report bounds the artifacts, the data tables, and the source-paper pages into a single verifiable state.
+    \item Bidirectional links establish reversible navigation, mirroring the exact requirement of a transaction: the ability to safely traverse states backward and forward.
+    \item The complete source PDF is embedded at the end of the appendix for archival completeness.
+\end{enumerate}
+
+\begin{navigationbox}{Main navigation}
+\begin{itemize}
+    \item \BlueButton{csv-sources}{Jump to CSV source index}
+    \item \BlueButton{figures-page-11}{Jump to Page 11 generated figures}
+    \item \BlueButton{figures-page-12}{Jump to Page 12 generated figures}
+    \item \GoldButton{paper-page-11-table}{Jump to exact embedded Page 11 table}
+    \item \GoldButton{paper-page-12-table}{Jump to exact embedded Page 12 table}
+    \item \PurpleButton{appendix-full-source-pdf}{Jump to full embedded source PDF}
+\end{itemize}
+\end{navigationbox}
+
+% ============================================================
+\chapter{CSV Sources and Artifact Index}
+% ============================================================
+
+\hypertarget{csv-sources}{}
+
+This chapter is the explicit topological mapping layer between source spreadsheets,
+rendered computational artifacts, formatted TeXShop tables, and the embedded
+source-paper tables.
+
+% ------------------------------------------------------------
+\section{Page 11 CSV: Cellular Fabric / Clos Bandwidth Comparison}
+\hypertarget{csv-page-11-source}{}
+
+\begin{csvbox}{\CSVPageEleven}
+This spreadsheet corresponds to the table titled
+\emph{Cellular Fabric/Clos Bandwidth Comparison} on
+\PaperPageElevenTableLink. It strictly defines the scaling bounds: it records the number of servers per rack, the
+inflexible geometric assumption of 20 racks per row, the resulting total server count, the
+assumed functional-packet fraction, the total Cellular Fabric bandwidth,
+and the comparable bandwidth-multiplexed bounds for 2-slice, 4-slice, and 8-slice Clos topologies.
+
+\medskip
+
+\textbf{Source-paper table:}
+\GoldButton{paper-page-11-table}{jump to exact embedded Page 11 table}
+
+\medskip
+
+\textbf{Rendered artifacts generated from this CSV:}
+
+\medskip
+
+\PageElevenArtifactButtons
+\end{csvbox}
+
+\begin{embeddedcsvbox}{Formatted TeXShop rendering of \CSVPageEleven}
+\PageElevenFormattedCSVTable
+\end{embeddedcsvbox}
+
+\begin{table}[H]
+\centering
+\caption{Page 11 CSV-to-artifact link map}
+\label{tab:page-11-csv-artifact-map}
+\small
+\begin{tabularx}{\textwidth}{>{\ttfamily}p{0.36\textwidth}X p{0.28\textwidth}}
+\toprule
+Rendered artifact & Role & Links \\
+\midrule
+\CSVArtifactRow{\FigPageElevenBar}{page\_11\_cellular\_vs\_clos\_bar.png}{paper-page-11-table}{Root-level bar chart proving Cellular Fabric dominance over multiplexed Clos arrays.}
+\CSVArtifactRow{\FigPageElevenLine}{page\_11\_cellular\_vs\_clos\_line.png}{paper-page-11-table}{Root-level line chart demonstrating the divergent scaling frontier.}
+\CSVArtifactRow{\FigPageElevenBarPlot}{page\_11\_cellular\_vs\_clos\_bar\_plot.png}{paper-page-11-table}{Alternative bar plot proving visualization independence from scripting namespace.}
+\CSVArtifactRow{\FigPageElevenLinePlot}{page\_11\_cellular\_vs\_clos\_line\_plot.png}{paper-page-11-table}{Alternative line plot proving deterministic continuous scaling behavior.}
+\CSVArtifactRow{\FigPageElevenDiscrete}{computational\_artifacts/page\_11\_cellular\_vs\_clos\_discrete.png}{paper-page-11-table}{Artifact directory baseline demonstrating finite state progression.}
+\CSVArtifactRow{\FigPageElevenContinuous}{computational\_artifacts/page\_11\_cellular\_vs\_clos\_continuous.png}{paper-page-11-table}{Artifact directory baseline of continuous trajectory isolation.}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ------------------------------------------------------------
+\section{Page 12 CSV: Clos Functional Bandwidth}
+\hypertarget{csv-page-12-source}{}
+
+\begin{csvbox}{\CSVPageTwelve}
+This spreadsheet corresponds to the table titled
+\emph{Clos Functional Bandwidth} on \PaperPageTwelveTableLink.
+It exposes the exact limitations of the Clos-side server-to-ToR functional-link budget as the number
+of servers per rack incrementally burdens the hierarchy. It encodes the unavoidable physical limit at \(n=42\):
+ToR switches themselves consume rack geometry, physically preventing arbitrary linear scaling within a fixed footprint.
+
+\medskip
+
+\textbf{Source-paper table:}
+\GoldButton{paper-page-12-table}{jump to exact embedded Page 12 table}
+
+\medskip
+
+\textbf{Rendered artifacts generated from this CSV:}
+
+\medskip
+
+\PageTwelveArtifactButtons
+\end{csvbox}
+
+\begin{embeddedcsvbox}{Formatted TeXShop rendering of \CSVPageTwelve}
+\PageTwelveFormattedCSVTable
+\end{embeddedcsvbox}
+
+\begin{table}[H]
+\centering
+\caption{Page 12 CSV-to-artifact link map}
+\label{tab:page-12-csv-artifact-map}
+\small
+\begin{tabularx}{\textwidth}{>{\ttfamily}p{0.36\textwidth}X p{0.28\textwidth}}
+\toprule
+Rendered artifact & Role & Links \\
+\midrule
+\CSVArtifactRow{\FigPageTwelveSliceBar}{page\_12\_clos\_slice\_bandwidth\_bar.png}{paper-page-12-table}{Root-level bar chart displaying mere capacity increments by slice counts.}
+\CSVArtifactRow{\FigPageTwelveSliceLine}{page\_12\_clos\_slice\_bandwidth\_line.png}{paper-page-12-table}{Root-level line chart comparing Clos bandwidth-multiplexed trajectories.}
+\CSVArtifactRow{\FigPageTwelveTotalBandwidth}{page\_12\_total\_functional\_link\_bandwidth.png}{paper-page-12-table}{Total functional bandwidth prior to non-transactional waste subtractions.}
+\CSVArtifactRow{\FigPageTwelveFunctionalBarPlot}{page\_12\_clos\_functional\_bandwidth\_bar\_plot.png}{paper-page-12-table}{Alternative bar plot proving internal Clos limitations independent of rendering layer.}
+\CSVArtifactRow{\FigPageTwelveFunctionalLinePlot}{page\_12\_clos\_functional\_bandwidth\_line\_plot.png}{paper-page-12-table}{Alternative line plot proving internal Clos limitations independent of rendering layer.}
+\CSVArtifactRow{\FigPageTwelveTotalBandwidthLinePlot}{page\_12\_total\_functional\_link\_bandwidth\_line\_plot.png}{paper-page-12-table}{Alternative plotting of baseline functional capacity growth and termination bounds.}
+\CSVArtifactRow{\FigPageTwelveSliceDiscrete}{computational\_artifacts/page\_12\_clos\_slice\_bandwidth\_discrete.png}{paper-page-12-table}{Artifact directory baseline of discrete state steps.}
+\CSVArtifactRow{\FigPageTwelveSliceContinuous}{computational\_artifacts/page\_12\_clos\_slice\_bandwidth\_continuous.png}{paper-page-12-table}{Artifact directory baseline of continuous capacity accumulation.}
+\CSVArtifactRow{\FigPageTwelveTotalBandwidthArtifact}{computational\_artifacts/page\_12\_total\_functional\_link\_bandwidth.png}{paper-page-12-table}{Total bandwidth constraint bound demonstrating physical termination of scaling.}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================
+\chapter{Page 11 Computational Figures}
+% ============================================================
+
+\hypertarget{figures-page-11}{}
+
+\section{Page 11: Cellular Fabric versus Clos Bandwidth}
+
+The Page 11 figure family corresponds to the source-paper table
+\emph{Cellular Fabric/Clos Bandwidth Comparison}. The core invariant demonstrated here is that
+the Cellular Fabric's curve supersedes the Clos alternatives
+because bandwidth is defined strictly as the capacity for functional, epistemically-stable endpoint work,
+rather than mere forward-only physical transit through a switched hierarchy.
+
+\begin{navigationbox}{Page 11 figure navigation}
+\begin{itemize}
+    \item \GoldButton{paper-page-11-table}{Jump to exact embedded Page 11 source table}
+    \item \PurpleButton{csv-page-11-source}{Jump to Page 11 CSV source}
+    \item \PurpleButton{main-navigation}{Jump to main navigation}
+    \item \PurpleButton{appendix-full-source-pdf}{Jump to full embedded source PDF}
+\end{itemize}
+\end{navigationbox}
+
+\ArtifactFigureWithCSV
+{\FigPageElevenBar}
+{page_11_cellular_vs_clos_bar.png}
+{Page 11 generated bar chart: Cellular Fabric versus Clos bandwidth.}
+{\CSVPageEleven}
+{paper-page-11-table}
+{\PaperPageElevenTableLink}
+{
+This bar chart renders the extracted Page 11 bandwidth comparison as a sequence of
+provable, discrete states. For every sampled density of cellular adjacency, the
+Cellular Fabric visually outstrips the Clos implementations. This gulf does not
+merely mean more physical copper or optical fiber. It represents the profound geometric
+advantage of local adjacency directly executing functional transactional throughput, while
+bypassing the bandwidth-multiplexed ambiguity of switch layers.
+
+The source table asserts that a Cellular Fabric out-yields 2-slice, 4-slice, and 8-slice Clos structures.
+The visual contrast forces the distinction between moving packets blindly
+and achieving mutually meaningful state transitions through deterministic reversible link management.
+In the Daedaelus paradigm, unverified transit capacity is dead weight. The bar chart translates
+the paper's strict division between physical bandwidth and \emph{functional} bandwidth
+into an unavoidable graphic claim.
+}
+{0.95}
+{\PageElevenFormattedCSVTable}
+
+\ArtifactFigureWithCSV
+{\FigPageElevenLine}
+{page_11_cellular_vs_clos_line.png}
+{Page 11 generated line chart: Cellular Fabric versus Clos bandwidth.}
+{\CSVPageEleven}
+{paper-page-11-table}
+{\PaperPageElevenTableLink}
+{
+This line chart exposes the scaling frontier. The
+trajectory of the Cellular Fabric establishes a fundamental regime shift: it scales from
+\(19.2\) Tbit/s at \(40\) endpoints to \(635.2\) Tbit/s at \(840\), operating on
+different geometric principles than the saturated, multiplexed paths of the Clos alternatives.
+
+The plotted divergence is not a simple throughput increase; it is the visual signature
+of eliminating transit penalty. A conventional Clos fabric consumes topology
+to multiplex ambiguous traffic and carry the retry, heartbeat, and gossip cascades required to recover
+lost epistemic state. The Daedaelus fabric aims at direct transactional closure. The line chart isolates exactly when and how
+aggressively the legacy paradigm falls behind its own coordination overhead.
+}
+{0.95}
+{\PageElevenFormattedCSVTable}
+
+\ArtifactFigureWithCSV
+{\FigPageElevenBarPlot}
+{page_11_cellular_vs_clos_bar_plot.png}
+{Alternative Page 11 bar-plot artifact: Cellular Fabric versus Clos data paths.}
+{\CSVPageEleven}
+{paper-page-11-table}
+{\PaperPageElevenTableLink}
+{
+This replication artifact guarantees the methodological integrity of the presentation.
+The advantage of the Cellular Fabric over legacy multiplexed paths is insensitive to
+the choice of plotting script. The numerical structure survives translation from source table,
+to CSV, to rendered artifact.
+
+In Daedaelus terms, this represents a closed audit loop: from source geometry,
+to raw data extract, to multiple independent visual confirmations. The local failure of
+the bandwidth-multiplexed baseline to match the transactionally useful envelope is
+revealed as a systematic physical consequence, not a graphical artifact.
+}
+{0.95}
+{\PageElevenFormattedCSVTable}
+
+\ArtifactFigureWithCSV
+{\FigPageElevenLinePlot}
+{page_11_cellular_vs_clos_line_plot.png}
+{Alternative Page 11 line-plot artifact: Cellular Fabric versus Clos data paths.}
+{\CSVPageEleven}
+{paper-page-11-table}
+{\PaperPageElevenTableLink}
+{
+This alternative line plot focuses on the velocity at which the legacy architecture falls behind.
+As rack density scales, the Clos configurations, even at 8 slices, try to keep pace by adding physical lanes,
+but they remain bounded beneath the efficiency curve of the Cellular Fabric.
+
+Adding more forwarding hardware does not solve the root pathology of
+epistemic decay. The Clos topology is fundamentally forward-only, buffering and dropping packets
+when congested, resulting in tail-latency amplification that cripples transactional systems.
+This plot demonstrates that scaling up a broken paradigm only delays its mathematical exhaustion.
+}
+{0.95}
+{\PageElevenFormattedCSVTable}
+
+\ArtifactFigureWithCSV
+{\FigPageElevenDiscrete}
+{computational_artifacts/page_11_cellular_vs_clos_discrete.png}
+{Computational artifact directory rendering: Page 11 discrete Cellular Fabric versus Clos comparison.}
+{\CSVPageEleven}
+{paper-page-11-table}
+{\PaperPageElevenTableLink}
+{
+By rendering the comparison as a sequence of rigid, discrete states, this computational artifact
+permits row-by-row verification against the embedded tabular data.
+There is no interpolation; there is only the deterministic evaluation of a fixed physical parameter space.
+
+This graph proves that whenever the network is evaluated by its capacity to safely and
+bilaterally conclude useful work, the multiplexed switch fabric is consumed by its own
+transit burden. The Cellular Fabric dominates precisely because it possesses structural adjacency
+that the tiered switch hierarchy lacks.
+}
+{0.95}
+{\PageElevenFormattedCSVTable}
+
+\ArtifactFigureWithCSV
+{\FigPageElevenContinuous}
+{computational_artifacts/page_11_cellular_vs_clos_continuous.png}
+{Computational artifact directory rendering: Page 11 continuous Cellular Fabric versus Clos comparison.}
+{\CSVPageEleven}
+{paper-page-11-table}
+{\PaperPageElevenTableLink}
+{
+This continuous line plot visually completes the argument regarding the topological divergence
+between useful work and sheer traffic movement. The Cellular Fabric separates immediately
+and profoundly from the Clos baselines.
+
+In the Daedaelus framework, this separation highlights the fatal cost of bandwidth multiplexing:
+when traffic streams are indiscriminately sliced and interleaved over identical physical links,
+the network loses transactional awareness. The ensuing recovery traffic can mask itself as
+bandwidth utilization. This continuous curve forces the distinction between functional capacity
+and mere transit capacity.
+}
+{0.95}
+{\PageElevenFormattedCSVTable}
+
+% ============================================================
+\chapter{Page 12 Computational Figures}
+% ============================================================
+
+\hypertarget{figures-page-12}{}
+
+\section{Page 12: Clos Functional Bandwidth by Slice Count}
+
+The Page 12 figure family isolates the conventional Clos structure, detailing how its
+server-to-ToR bandwidth theoretically scales when brute-forcing slice counts. This is the
+control group against which the Daedaelus architectural claims are measured.
+
+\begin{navigationbox}{Page 12 figure navigation}
+\begin{itemize}
+    \item \GoldButton{paper-page-12-table}{Jump to exact embedded Page 12 source table}
+    \item \PurpleButton{csv-page-12-source}{Jump to Page 12 CSV source}
+    \item \PurpleButton{main-navigation}{Jump to main navigation}
+    \item \PurpleButton{appendix-full-source-pdf}{Jump to full embedded source PDF}
+\end{itemize}
+\end{navigationbox}
+
+\ArtifactFigureWithCSV
+{\FigPageTwelveSliceBar}
+{page_12_clos_slice_bandwidth_bar.png}
+{Page 12 generated bar chart: Clos bandwidth by slice count.}
+{\CSVPageTwelve}
+{paper-page-12-table}
+{\PaperPageTwelveTableLink}
+{
+This plot grants the legacy architecture its baseline claim: if more hardware slices
+are added to the structure, aggregate server-to-ToR capacity increases.
+
+However, raw capacity is not the same thing as transactional completion.
+Even at four slices, the system remains bandwidth-multiplexed. The semantic grammar
+of the network has not improved; it is still firing isolated packets
+into a shared hierarchy. The plot demonstrates what conventional scaling achieves before
+it is asked to provide reversible, bilaterally deterministic transactional completion.
+}
+{0.95}
+{\PageTwelveFormattedCSVTable}
+
+\ArtifactFigureWithCSV
+{\FigPageTwelveSliceLine}
+{page_12_clos_slice_bandwidth_line.png}
+{Page 12 generated line chart: Clos bandwidth by slice count.}
+{\CSVPageTwelve}
+{paper-page-12-table}
+{\PaperPageTwelveTableLink}
+{
+This line chart displays the strictly proportional growth in server-to-ToR bandwidth
+as one adds Clos slices. Its clean, linear appearance represents the best-case
+theoretical projection for a switched hierarchy.
+
+But this linearity is misleading if the payload being transmitted is mostly recovery traffic.
+A four-slice Clos possesses more brute capacity, but its endpoints remain blind to
+the state of their peers until a timeout expires or an ACK successfully navigates the return path.
+In the Daedaelus view, this plot captures the before-picture: clean bandwidth scaling prior to
+retry storms, microburst packet loss, and tail-latency amplification.
+}
+{0.95}
+{\PageTwelveFormattedCSVTable}
+
+\ArtifactFigureWithCSV
+{\FigPageTwelveTotalBandwidth}
+{page_12_total_functional_link_bandwidth.png}
+{Page 12 generated line chart: aggregate total functional link bandwidth.}
+{\CSVPageTwelve}
+{paper-page-12-table}
+{\PaperPageTwelveTableLink}
+{
+By isolating the \texttt{total\_functional\_link\_bw\_gbits} column, this figure shifts
+the visual metric from Tbit/s to Gbit/s, enforcing strict unit awareness in the audit process.
+
+The numerical envelope terminates at the \(n=42\) row, replaced by the physical reality
+that ToR switches consume the very rack geometry they serve. Physical constraints cannot be
+abstracted away. The switches required to provide this bandwidth consume spatial, thermal, and
+operational budget before a single useful bit is moved.
+}
+{0.95}
+{\PageTwelveFormattedCSVTable}
+
+\ArtifactFigureWithCSV
+{\FigPageTwelveFunctionalBarPlot}
+{page_12_clos_functional_bandwidth_bar_plot.png}
+{Alternative Page 12 bar-plot artifact: Clos functional bandwidth by slice count.}
+{\CSVPageTwelve}
+{paper-page-12-table}
+{\PaperPageTwelveTableLink}
+{
+This replication artifact preserves the exact structural proportions seen in the primary bar chart.
+It functions as a computational witness that the underlying tabular data yields a consistent profile
+regardless of the rendering agent.
+
+By granting the Clos baseline its clean scaling arithmetic, the Daedaelus critique is sharpened:
+the math may be internally correct, but it answers the wrong question. It proves bits can be pushed faster;
+it does not prove those bits yield a successfully concluded and mutually acknowledged transaction state.
+}
+{0.95}
+{\PageTwelveFormattedCSVTable}
+
+\ArtifactFigureWithCSV
+{\FigPageTwelveFunctionalLinePlot}
+{page_12_clos_functional_bandwidth_line_plot.png}
+{Alternative Page 12 line-plot artifact: Clos functional bandwidth by slice count.}
+{\CSVPageTwelve}
+{paper-page-12-table}
+{\PaperPageTwelveTableLink}
+{
+This alternative line plot captures the legacy baseline in a state of theoretical grace,
+showing regular, unperturbed spacing among the one-, two-, three-, and four-slice topologies.
+
+This is the network viewed purely as a forward-moving pipe. It ignores that distributed applications
+demand epistemic agreement. Since a Clos network guarantees nothing beyond forwarding,
+the application layer is forced to build latency-inducing software state machines just to verify
+what the network did. This plot shows the pipe; the Daedaelus principles address the transaction.
+}
+{0.95}
+{\PageTwelveFormattedCSVTable}
+
+\ArtifactFigureWithCSV
+{\FigPageTwelveTotalBandwidthLinePlot}
+{page_12_total_functional_link_bandwidth_line_plot.png}
+{Alternative Page 12 line-plot artifact: total functional link bandwidth.}
+{\CSVPageTwelve}
+{paper-page-12-table}
+{\PaperPageTwelveTableLink}
+{
+This figure presents the baseline aggregate functional-link bandwidth limit, tracking the
+Gbit/s envelope up to the physical barrier where switches displace compute at \(n=42\).
+
+This highlights the disconnect between link arithmetic and application utility. A link may be
+physically saturated with bits, but if those bits consist of duplicated messages, stale updates,
+or recovery heartbeats, the raw bandwidth number overstates useful capacity.
+}
+{0.95}
+{\PageTwelveFormattedCSVTable}
+
+\ArtifactFigureWithCSV
+{\FigPageTwelveSliceDiscrete}
+{computational_artifacts/page_12_clos_slice_bandwidth_discrete.png}
+{Computational artifact directory rendering: Page 12 discrete Clos slice-bandwidth comparison.}
+{\CSVPageTwelve}
+{paper-page-12-table}
+{\PaperPageTwelveTableLink}
+{
+This artifact acts as a discrete verifier for the raw Clos baseline. Each clustered bar maps cleanly
+to an auditable CSV row.
+
+The graph objectively represents the core assumption of bandwidth multiplexing: wider pipes solve congestion.
+The Daedaelus framework exposes the incompleteness of that assumption. Wider pipes allow more packets to
+remain in flight simultaneously, increasing the radius of ambiguity when an intermediate link fails.
+More bandwidth does not buy bilateral certainty; it scales the volume of possible epistemic collapse.
+}
+{0.95}
+{\PageTwelveFormattedCSVTable}
+
+\ArtifactFigureWithCSV
+{\FigPageTwelveSliceContinuous}
+{computational_artifacts/page_12_clos_slice_bandwidth_continuous.png}
+{Computational artifact directory rendering: Page 12 continuous Clos slice-bandwidth comparison.}
+{\CSVPageTwelve}
+{paper-page-12-table}
+{\PaperPageTwelveTableLink}
+{
+Here the control curve of the Clos baseline is expressed as a clean continuum.
+These proportional lines represent network engineering viewed without application-level state closure.
+
+A distributed system requires shared closure over state transitions. When the underlying fabric
+is a forward-only packet switch, state closure is not available at the hardware level. The gap is filled
+by timeouts, sequencing, and application-level retry loops. The Daedaelus architecture attempts to eliminate
+this gap rather than merely increasing the slope of the capacity line.
+}
+{0.95}
+{\PageTwelveFormattedCSVTable}
+
+\ArtifactFigureWithCSV
+{\FigPageTwelveTotalBandwidthArtifact}
+{computational_artifacts/page_12_total_functional_link_bandwidth.png}
+{Computational artifact directory rendering: Page 12 total functional link bandwidth.}
+{\CSVPageTwelve}
+{paper-page-12-table}
+{\PaperPageTwelveTableLink}
+{
+This final artifact tethers the theoretical abstraction back to physical rack reality.
+The note row on the underlying table confirms that functional bandwidth is bound by topological
+organization and packaging constraints.
+
+This defines the physical limit of the multiplexed era: the system eventually consumes space
+to house the very equipment required to sustain the illusion of scale. The transition to
+a Cellular Fabric is therefore presented not merely as an optimization, but as a topological necessity.
+}
+{0.95}
+{\PageTwelveFormattedCSVTable}
+
+% ============================================================
+\chapter{Cross-Figure Interpretation}
+% ============================================================
+
+The complete figure set forces an absolute distinction between two operational regimes.
+
+First, the Page 11 figures demonstrate that when constrained within an identical scaling
+axis, the Cellular Fabric radically eclipses the Clos architecture. This proves geometrically
+that local cellular adjacency exposes vastly more \emph{functional} capacity than a tiered hierarchy.
+
+Second, the Page 12 figures faithfully represent the conventional Clos trajectory. A system can
+always add more slices and more ports to push a higher raw bitrate. However, expanding a
+bandwidth-multiplexed fabric does not itself impart epistemic stability to the payloads being carried.
+It leaves the endpoints to suffer under forward-in-time-only mechanics, forced to rely on higher-layer
+buffering, timeout heuristics, and retransmission to simulate reliability.
+
+This physical-versus-semantic boundary is formalized below. Let
+
+\[
+B_{\mathrm{physical}}
+\]
+
+denote the raw, undisciplined capacity of the wire. Let
+
+\[
+B_{\mathrm{waste}}
+\]
+
+denote the capacity consumed by network-induced ambiguity: transit copies, retransmissions, timeouts,
+gossip cascades, and the tail-latency amplifiers inherent to multiplexed switching.
+
+The Daedaelus metric, the metric relevant to true transactional capacity, is defined as:
+
+\[
+B_{\mathrm{functional}}
+=
+B_{\mathrm{physical}}
+-
+B_{\mathrm{waste}}.
+\]
+
+Therefore, the visual artifacts contained in this report are not simple presentation aids.
+They act as computational evidence that raw link arithmetic fails to capture
+the true operational capacity of a distributed, state-managing system.
+
+% ============================================================
+\appendix
+% ============================================================
+
+\chapter{Embedded Source Paper Tables with Clickable Return Panels}
+
+This appendix embeds the relevant source-paper pages. Each embedded page
+contains two overlay navigation panels:
+
+\begin{enumerate}[label=\arabic*.]
+    \item A top navigation panel for general movement through the report.
+    \item A table-local return panel positioned near the table region, with exact return buttons to each graph generated from that table.
+\end{enumerate}
+
+% ------------------------------------------------------------
+\section*{Embedded Source Paper Page 11}
+\hypertarget{appendix-paper-page-11-section}{}
+
+\begin{navigationbox}{Before embedded Page 11}
+The next page embeds source-paper page 11. The overlaid table-local return
+panel links back to every Page 11 figure generated from
+\texttt{\CSVPageEleven}.
+
+\medskip
+
+\BlueButton{figures-page-11}{all Page 11 figures}
+\quad
+\BlueButton{csv-page-11-source}{Page 11 CSV source}
+\quad
+\PurpleButton{main-navigation}{main navigation}
+\quad
+\PurpleButton{appendix-full-source-pdf}{full source PDF}
+\end{navigationbox}
+
+\includepdf[
+    pages=11,
+    pagecommand={\OverlayPageElevenTopNavigation},
+    width=\textwidth
+]{\SourcePDFFile}
+
+\clearpage
+
+% ------------------------------------------------------------
+\section*{Embedded Source Paper Page 12}
+\hypertarget{appendix-paper-page-12-section}{}
+
+\begin{navigationbox}{Before embedded Page 12}
+The next page embeds source-paper page 12. The overlaid table-local return
+panel links back to every Page 12 figure generated from
+\texttt{\CSVPageTwelve}.
+
+\medskip
+
+\BlueButton{figures-page-12}{all Page 12 figures}
+\quad
+\BlueButton{csv-page-12-source}{Page 12 CSV source}
+\quad
+\PurpleButton{main-navigation}{main navigation}
+\quad
+\PurpleButton{appendix-full-source-pdf}{full source PDF}
+\end{navigationbox}
+
+\includepdf[
+    pages=12,
+    pagecommand={\OverlayPageTwelveTopNavigation},
+    width=\textwidth
+]{\SourcePDFFile}
+
+\clearpage
+
+% ============================================================
+\chapter{Full Embedded Source Paper}
+% ============================================================
+
+\hypertarget{appendix-full-source-pdf}{}
+
+\begin{auditbox}{Full source-paper archive}
+This chapter embeds the complete original source paper,
+\texttt{\SourcePDFDisplay}, for archival completeness.
+
+The exact interactive audit pages remain the individually embedded Page 11 and Page 12 pages in the previous appendix chapter. Those pages contain the clickable overlay return panels that bind the source-paper tables back to the computational plots.
+
+\medskip
+
+\BlueButton{paper-page-11-table}{interactive Page 11 table}
+\quad
+\BlueButton{paper-page-12-table}{interactive Page 12 table}
+\quad
+\PurpleButton{main-navigation}{main navigation}
+\end{auditbox}
+
+\clearpage
+
+\includepdf[
+    pages=-,
+    pagecommand={},
+    width=\textwidth
+]{\SourcePDFFile}
+
+\end{document}
