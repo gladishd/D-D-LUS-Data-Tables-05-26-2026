@@ -1,0 +1,25 @@
+\contentsline {chapter}{\numberline {1}Purpose and Navigation Model}{2}{chapter.2}%
+\contentsline {chapter}{\numberline {2}Page 3: Cellular Fabric Latency and Scaling}{3}{chapter.7}%
+\contentsline {section}{\numberline {2.1}Plots Copy: Page 3 Transit Hops}{4}{section.8}%
+\contentsline {section}{\numberline {2.2}Plots Copy: Page 3 Cable Length}{6}{section.10}%
+\contentsline {section}{\numberline {2.3}Plots Copy: Page 3 Cellular Fabric Latency}{8}{section.12}%
+\contentsline {section}{\numberline {2.4}Computational Artifact: Page 3 Transit Hops}{10}{section.14}%
+\contentsline {section}{\numberline {2.5}Computational Artifact: Page 3 Cable Length}{12}{section.16}%
+\contentsline {section}{\numberline {2.6}Computational Artifact: Page 3 Functional Links}{14}{section.18}%
+\contentsline {section}{\numberline {2.7}Computational Artifact: Page 3 Cellular Fabric Latency}{16}{section.20}%
+\contentsline {chapter}{\numberline {3}Page 28: Cable Propagation Delay}{18}{chapter.22}%
+\contentsline {section}{\numberline {3.1}Plots Copy: Page 28 Cable Propagation Delay}{19}{section.23}%
+\contentsline {section}{\numberline {3.2}Computational Artifact: Page 28 Delay vs. Length}{21}{section.25}%
+\contentsline {section}{\numberline {3.3}Computational Artifact: Page 28 Cable Propagation Delay by Link}{23}{section.27}%
+\contentsline {chapter}{\numberline {4}Page 29: Ethernet Frame Format and Packet Transmission Time}{25}{chapter.29}%
+\contentsline {section}{\numberline {4.1}Plots Copy: Page 29 Ethernet Frame Bytes}{26}{section.30}%
+\contentsline {section}{\numberline {4.2}Plots Copy: Page 29 Packet Time on Wire}{28}{section.32}%
+\contentsline {section}{\numberline {4.3}Computational Artifact: Page 29 Ethernet Frame Bytes}{30}{section.34}%
+\contentsline {section}{\numberline {4.4}Computational Artifact: Page 29 Ethernet Frame Percent}{32}{section.36}%
+\contentsline {section}{\numberline {4.5}Computational Artifact: Page 29 Packet Bits Encoding}{34}{section.38}%
+\contentsline {section}{\numberline {4.6}Computational Artifact: Page 29 Packet Time on Wire, Discrete}{36}{section.40}%
+\contentsline {section}{\numberline {4.7}Computational Artifact: Page 29 Packet Time on Wire, Continuous}{38}{section.42}%
+\contentsline {chapter}{\numberline {5}Embedded Source-Paper Tables}{40}{chapter.44}%
+\contentsline {chapter}{\numberline {A}CSV Source Inventory}{44}{appendix.48}%
+\contentsline {chapter}{\numberline {B}Rendered Artifact Inventory}{46}{appendix.49}%
+\contentsline {chapter}{\numberline {C}Complete Embedded Original Source Paper}{48}{appendix.50}%
